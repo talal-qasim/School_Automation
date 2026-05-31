@@ -1,0 +1,116 @@
+﻿<Window x:Class="School_Automation.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="School Management System"
+        Height="620" Width="580"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize">
+
+    <Border Background="#F0EFF8" Padding="20">
+        <Border Background="White" CornerRadius="10"
+            BorderBrush="#E0DEEB" BorderThickness="1">
+            <StackPanel>
+
+                <!-- Header -->
+                <Border Background="#3C3489" CornerRadius="10,10,0,0" Padding="24,18">
+                    <StackPanel>
+                        <TextBlock Text="Student Registration Form"
+                       FontSize="16" FontWeight="Medium"
+                       Foreground="#EEEDFE"/>
+                        <TextBlock Text="Fill in all details and press Submit to save the record"
+                       FontSize="12" Foreground="#AFA9EC" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Fields -->
+                <StackPanel Margin="24,20">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="14"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="14"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="14"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="14"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Full Name + Father Name -->
+                        <StackPanel Grid.Row="0" Grid.Column="0">
+                            <TextBlock Text="Full name *" FontSize="12" Foreground="#555" Margin="0,0,0,5"/>
+                            <TextBox x:Name="txtFullName" Height="36" Padding="8,0" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="2">
+                            <TextBlock Text="Father name *" FontSize="12" Foreground="#555" Margin="0,0,0,5"/>
+                            <TextBox x:Name="txtFatherName" Height="36" Padding="8,0" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+
+                        <!-- Father Occupation + Date of Birth -->
+                        <StackPanel Grid.Row="2" Grid.Column="0">
+                            <TextBlock Text="Father's occupation *" FontSize="12" Foreground="#555" Margin="0,0,0,5"/>
+                            <TextBox x:Name="txtFatherOccupation" Height="36" Padding="8,0" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="2">
+                            <TextBlock Text="Date of birth *" FontSize="12" Foreground="#555" Height="21"/>
+                            <DatePicker x:Name="dpDOB" Height="36" />
+                        </StackPanel>
+
+                        <!-- Gender + Phone -->
+                        <StackPanel Grid.Row="4" Grid.Column="0">
+                            <TextBlock Text="Gender *" FontSize="12"  Margin="0,0,0,5"/>
+                            <ComboBox x:Name="cmbGender" Height="36">
+                                <ComboBoxItem Content="Male"/>
+                                <ComboBoxItem Content="Female"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Row="4" Grid.Column="2">
+                            <TextBlock Text="Phone number *" FontSize="12" Foreground="#555" Margin="0,0,0,5"/>
+                            <TextBox x:Name="txtPhone" Height="36" Padding="8,0" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+
+                        <!-- B-Form + Class -->
+                        <StackPanel Grid.Row="6" Grid.Column="0">
+                            <TextBlock Text="B-Form / CNIC *" FontSize="12" Foreground="#555" Margin="0,0,0,5"/>
+                            <TextBox x:Name="txtBForm" Height="36" Padding="8,0" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="6" Grid.Column="2">
+                            <TextBlock Text="Applying for class *" FontSize="12" Foreground="#555" Margin="0,0,0,5"/>
+                            <ComboBox x:Name="cmbClass" Height="36"/>
+                        </StackPanel>
+
+                        <!-- Address full width -->
+                        <StackPanel Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3">
+                            <TextBlock Text="Address *" FontSize="12" Foreground="#555" Margin="0,0,0,5"/>
+                            <TextBox x:Name="txtAddress" Height="64"
+                       TextWrapping="Wrap" AcceptsReturn="True"
+                       VerticalContentAlignment="Top" Padding="8"/>
+                        </StackPanel>
+
+                    </Grid>
+                </StackPanel>
+
+                <!-- Buttons -->
+                <StackPanel Orientation="Horizontal" Margin="24,0,24,20">
+                    <Button x:Name="btnClear" Content="Clear"
+                  Width="90" Height="38" Margin="0,0,10,0"
+                  Background="#F0EFF8" Foreground="#555"
+                  BorderBrush="#CCCBDA" BorderThickness="1"
+                  Click="btnClear_Click"/>
+                    <Button x:Name="btnSubmit" Content="Submit"
+                  Width="390" Height="38"
+                  Background="#3C3489" Foreground="White"
+                  BorderThickness="0" FontWeight="Medium"
+                  Click="btnSubmit_Click"/>
+                </StackPanel>
+
+            </StackPanel>
+        </Border>
+    </Border>
+</Window>
