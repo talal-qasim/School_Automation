@@ -6,9 +6,6 @@ namespace School_Automation
 {
     public partial class AdminLogin : Window
     {
-        private string connectionString =
-            @"Server=LAPTOP-8NP4ITT7;Database=School_Automation;Integrated Security=True;TrustServerCertificate=True;";
-
         public AdminLogin()
         {
             InitializeComponent();
@@ -28,33 +25,49 @@ namespace School_Automation
 
             try
             {
-                using (SqlConnection con = new SqlConnection(connectionString))
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+
+                string query = @"SELECT UserID, PasswordHash
+                                 FROM dbo.UserTable
+                                 WHERE Username = @Username AND Role = 'Admin'";
+
+                SqlCommand cmd = new SqlCommand(query, con);
+                cmd.Parameters.AddWithValue("@Username", username);
+
+                using SqlDataReader reader = cmd.ExecuteReader();
+                if (!reader.Read())
                 {
-                    con.Open();
-
-                    string query = @"SELECT COUNT(*) FROM dbo.UserTable
-                                     WHERE Username = @Username
-                                     AND PasswordHash = @Password
-                                     AND Role = 'Admin'";
-
-                    SqlCommand cmd = new SqlCommand(query, con);
-                    cmd.Parameters.AddWithValue("@Username", username);
-                    cmd.Parameters.AddWithValue("@Password", password);
-
-                    int count = (int)cmd.ExecuteScalar();
-
-                    if (count > 0)
-                    {
-                        AdminDashboard dashboard = new AdminDashboard();
-                        dashboard.Show();
-                        this.Close();
-                    }
-                    else
-                    {
-                        MessageBox.Show("Invalid username or password.",
-                            "Login Failed", MessageBoxButton.OK, MessageBoxImage.Error);
-                    }
+                    MessageBox.Show("Invalid username or password.",
+                        "Login Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
                 }
+
+                int userID = reader.GetInt32(0);
+                string storedHash = reader.GetString(1);
+                reader.Close();
+
+                if (!DatabaseHelper.VerifyPassword(password, storedHash))
+                {
+                    MessageBox.Show("Invalid username or password.",
+                        "Login Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                if (DatabaseHelper.NeedsRehash(storedHash))
+                {
+                    string newHash = DatabaseHelper.HashPassword(password);
+                    SqlCommand updateCmd = new SqlCommand(
+                        "UPDATE dbo.UserTable SET PasswordHash = @Hash WHERE UserID = @ID", con);
+                    updateCmd.Parameters.AddWithValue("@Hash", newHash);
+                    updateCmd.Parameters.AddWithValue("@ID", userID);
+                    updateCmd.ExecuteNonQuery();
+                }
+
+                DatabaseHelper.CurrentAdminUserId = userID;
+
+                AdminDashboard dashboard = new AdminDashboard();
+                dashboard.Show();
+                Close();
             }
             catch (Exception ex)
             {
@@ -67,7 +80,7 @@ namespace School_Automation
         {
             LandingPage landing = new LandingPage();
             landing.Show();
-            this.Close();
+            Close();
         }
     }
 }

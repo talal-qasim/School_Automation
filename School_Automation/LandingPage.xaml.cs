@@ -11,13 +11,13 @@ namespace School_Automation
 
         private void btnStudent_Click(object sender, RoutedEventArgs e)
         {
-            MainWindow studentForm = new MainWindow();
+            StudentLogin studentForm = new StudentLogin();
             studentForm.Show();
         }
 
         private void btnTeacher_Click(object sender, RoutedEventArgs e)
         {
-            TeacherRegistration teacherForm = new TeacherRegistration();
+            TeacherLogin teacherForm = new TeacherLogin();
             teacherForm.Show();
         }
 
@@ -25,6 +25,13 @@ namespace School_Automation
         {
             AdminLogin adminLogin = new AdminLogin();
             adminLogin.Show();
+        }
+
+        private void btnChangePassword_Click(object sender, RoutedEventArgs e)
+        {
+            ChangePassword changePassword = new ChangePassword();
+            changePassword.Show();
+            this.Close();
         }
     }
 }

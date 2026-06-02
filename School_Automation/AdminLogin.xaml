@@ -3,10 +3,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Admin Login"
         Height="500" Width="440"
+        MinHeight="420" MinWidth="360"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize">
+        ResizeMode="CanResize">
 
     <Border Background="#F0EFF8" Padding="20">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
         <Border Background="White" CornerRadius="10"
                 BorderBrush="#E0DEEB" BorderThickness="1">
             <StackPanel>
@@ -58,5 +61,6 @@
 
             </StackPanel>
         </Border>
+        </ScrollViewer>
     </Border>
 </Window>

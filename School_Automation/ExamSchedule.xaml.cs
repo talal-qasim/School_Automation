@@ -9,8 +9,6 @@ namespace School_Automation
 {
     public partial class ExamSchedule : Window
     {
-        private string connectionString =
-            @"Server=LAPTOP-8NP4ITT7;Database=School_Automation;Integrated Security=True;TrustServerCertificate=True;";
 
         private List<ExamRow> scheduleRows = new List<ExamRow>();
 
@@ -36,17 +34,14 @@ namespace School_Automation
         {
             try
             {
-                using (SqlConnection con = new SqlConnection(connectionString))
-                {
-                    con.Open();
-                    SqlDataAdapter da = new SqlDataAdapter(
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+                SqlDataAdapter da = new SqlDataAdapter(
                         "SELECT ClassID, ClassName FROM dbo.ClassTable ORDER BY ClassID", con);
                     DataTable dt = new DataTable();
-                    da.Fill(dt);
-                    cmbClass.ItemsSource = dt.DefaultView;
-                    cmbClass.DisplayMemberPath = "ClassName";
-                    cmbClass.SelectedValuePath = "ClassID";
-                }
+                da.Fill(dt);
+                cmbClass.ItemsSource = dt.DefaultView;
+                cmbClass.DisplayMemberPath = "ClassName";
+                cmbClass.SelectedValuePath = "ClassID";
             }
             catch (Exception ex)
             {
@@ -60,18 +55,15 @@ namespace School_Automation
         {
             try
             {
-                using (SqlConnection con = new SqlConnection(connectionString))
-                {
-                    con.Open();
-                    SqlDataAdapter da = new SqlDataAdapter(
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+                SqlDataAdapter da = new SqlDataAdapter(
                         "SELECT SubjectID, SubjectName FROM dbo.SubjectTable WHERE ClassID = @ClassID ORDER BY SubjectID", con);
-                    da.SelectCommand.Parameters.AddWithValue("@ClassID", classID);
-                    DataTable dt = new DataTable();
-                    da.Fill(dt);
-                    cmbSubject.ItemsSource = dt.DefaultView;
-                    cmbSubject.DisplayMemberPath = "SubjectName";
-                    cmbSubject.SelectedValuePath = "SubjectID";
-                }
+                da.SelectCommand!.Parameters.AddWithValue("@ClassID", classID);
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+                cmbSubject.ItemsSource = dt.DefaultView;
+                cmbSubject.DisplayMemberPath = "SubjectName";
+                cmbSubject.SelectedValuePath = "SubjectID";
             }
             catch (Exception ex)
             {
@@ -186,46 +178,47 @@ namespace School_Automation
         {
             if (!ValidateFields()) return;
 
+            int yearID = DatabaseHelper.GetActiveYearID();
+            if (yearID == 0)
+            {
+                MessageBox.Show(
+                    "No active academic year found. Please set an academic year first.",
+                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
             try
             {
-                string spellName = ((ComboBoxItem)cmbSpell.SelectedItem).Content.ToString();
+                string spellName = ((ComboBoxItem)cmbSpell.SelectedItem!).Content.ToString()!;
                 int classID = Convert.ToInt32(cmbClass.SelectedValue);
-                string className = ((DataRowView)cmbClass.SelectedItem)["ClassName"].ToString();
-                DateTime resultDate = dpResultDate.SelectedDate.Value;
+                string className = ((DataRowView)cmbClass.SelectedItem!)["ClassName"].ToString()!;
+                DateTime resultDate = dpResultDate.SelectedDate!.Value;
                 string resultDateStr = resultDate.ToString("dd-MM-yyyy");
 
-                // ── Save to Database ──────────────────────────────────────
-                using (SqlConnection con = new SqlConnection(connectionString))
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+
+                foreach (ExamRow row in scheduleRows)
                 {
-                    con.Open();
+                    string query = @"
+                        INSERT INTO dbo.ExamScheduleTable
+                            (SpellName, ClassID, ExamDate, DayName,
+                             SubjectID, IsOff, ResultDeclareDate, AcademicYearID)
+                        VALUES
+                            (@SpellName, @ClassID, @ExamDate, @DayName,
+                             @SubjectID, @IsOff, @ResultDeclareDate, @AcademicYearID)";
 
-                    foreach (ExamRow row in scheduleRows)
-                    {
-                        string query = @"
-                            INSERT INTO dbo.ExamScheduleTable
-                                (SpellName, ClassID, ExamDate, DayName,
-                                 SubjectID, IsOff, ResultDeclareDate)
-                            VALUES
-                                (@SpellName, @ClassID, @ExamDate, @DayName,
-                                 @SubjectID, @IsOff, @ResultDeclareDate)";
-
-                        SqlCommand cmd = new SqlCommand(query, con);
-                        cmd.Parameters.AddWithValue("@SpellName",
-                            spellName);
-                        cmd.Parameters.AddWithValue("@ClassID",
-                            classID);
-                        cmd.Parameters.AddWithValue("@ExamDate",
-                            DateTime.ParseExact(row.ExamDate, "dd-MM-yyyy", null));
-                        cmd.Parameters.AddWithValue("@DayName",
-                            row.DayName);
-                        cmd.Parameters.AddWithValue("@SubjectID",
-                            row.SubjectID.HasValue ? (object)row.SubjectID.Value : DBNull.Value);
-                        cmd.Parameters.AddWithValue("@IsOff",
-                            row.IsOff);
-                        cmd.Parameters.AddWithValue("@ResultDeclareDate",
-                            resultDate);
-                        cmd.ExecuteNonQuery();
-                    }
+                    SqlCommand cmd = new SqlCommand(query, con);
+                    cmd.Parameters.AddWithValue("@SpellName", spellName);
+                    cmd.Parameters.AddWithValue("@ClassID", classID);
+                    cmd.Parameters.AddWithValue("@ExamDate",
+                        DateTime.ParseExact(row.ExamDate, "dd-MM-yyyy", null));
+                    cmd.Parameters.AddWithValue("@DayName", row.DayName);
+                    cmd.Parameters.AddWithValue("@SubjectID",
+                        row.SubjectID.HasValue ? (object)row.SubjectID.Value : DBNull.Value);
+                    cmd.Parameters.AddWithValue("@IsOff", row.IsOff);
+                    cmd.Parameters.AddWithValue("@ResultDeclareDate", resultDate);
+                    cmd.Parameters.AddWithValue("@AcademicYearID", yearID);
+                    cmd.ExecuteNonQuery();
                 }
 
                 // ── Generate PDF ──────────────────────────────────────────

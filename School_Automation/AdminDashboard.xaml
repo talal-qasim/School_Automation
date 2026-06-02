@@ -2,183 +2,513 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Admin Dashboard"
-        Height="680" Width="950"
+        Height="800" Width="1100"
+        MinHeight="620" MinWidth="900"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize">
+        ResizeMode="CanResize">
 
-    <Border Background="#F0EFF8" Padding="20">
+    <Border Background="#F0EFF8" Padding="16">
         <Border Background="White" CornerRadius="10"
-                BorderBrush="#E0DEEB" BorderThickness="0">
+                BorderBrush="#E0DEEB" BorderThickness="1">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="200"/>
+                    <ColumnDefinition Width="220"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Sidebar -->
+                <!-- ── Sidebar ────────────────────────────────────────── -->
                 <Border Background="#3C3489" CornerRadius="10,0,0,10"
                         Grid.Column="0">
-                    <StackPanel Margin="0,24,0,0">
-                        <TextBlock Text="🏫" FontSize="28"
-                                   HorizontalAlignment="Center"/>
-                        <TextBlock Text="Admin Panel"
-                                   FontSize="14" FontWeight="Bold"
-                                   Foreground="White"
-                                   HorizontalAlignment="Center"
-                                   Margin="0,8,0,24"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
 
-                        <Button Content="📋  Pending Students"
+                        <!-- Logo and Title -->
+                        <StackPanel Margin="0,24,0,24"
+                                    HorizontalAlignment="Center">
+                            <TextBlock Text="🏫" FontSize="32"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="QAS School"
+                                       FontSize="14" FontWeight="Bold"
+                                       Foreground="White"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,8,0,0"/>
+                            <TextBlock Text="Admin Panel"
+                                       FontSize="11" Foreground="#AFA9EC"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,2,0,0"/>
+                        </StackPanel>
+
+                        <!-- Divider -->
+                        <Border Height="1" Background="#4D4699"
+                                Margin="16,0,16,16"/>
+
+                        <!-- Nav Buttons -->
+                        <Button x:Name="btnNavOverview"
+                                Content="📊   Overview"
+                                Height="44" Background="#4D4699"
+                                Foreground="White" BorderThickness="0"
+                                HorizontalContentAlignment="Left"
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavOverview_Click"/>
+
+                        <TextBlock Text="STUDENTS" FontSize="10"
+                                   Foreground="#7B75C9"
+                                   Margin="20,12,0,4"/>
+
+                        <Button x:Name="btnNavAllStudents"
+                                Content="👨‍🎓   All Students"
                                 Height="44" Background="Transparent"
                                 Foreground="White" BorderThickness="0"
                                 HorizontalContentAlignment="Left"
-                                Padding="20,0"
-                                Click="btnPendingStudents_Click"/>
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavAllStudents_Click"/>
 
-                        <Button Content="📋  Pending Teachers"
+                        <Button x:Name="btnNavPendingStudents"
+                                Content="⏳   Pending Students"
                                 Height="44" Background="Transparent"
                                 Foreground="White" BorderThickness="0"
                                 HorizontalContentAlignment="Left"
-                                Padding="20,0"
-                                Click="btnPendingTeachers_Click"/>
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavPendingStudents_Click"/>
 
-                        <Button Content="👨‍🎓  All Students"
+                        <Button x:Name="btnNavRegisterStudent"
+                                Content="➕   Register Student"
                                 Height="44" Background="Transparent"
                                 Foreground="White" BorderThickness="0"
                                 HorizontalContentAlignment="Left"
-                                Padding="20,0"
-                                Click="btnAllStudents_Click"/>
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavRegisterStudent_Click"/>
 
-                        <Button Content="👨‍🏫  All Teachers"
+                        <TextBlock Text="TEACHERS" FontSize="10"
+                                   Foreground="#7B75C9"
+                                   Margin="20,12,0,4"/>
+
+                        <Button x:Name="btnNavAllTeachers"
+                                Content="👨‍🏫   All Teachers"
                                 Height="44" Background="Transparent"
                                 Foreground="White" BorderThickness="0"
                                 HorizontalContentAlignment="Left"
-                                Padding="20,0"
-                                Click="btnAllTeachers_Click"/>
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavAllTeachers_Click"/>
 
-                        <Button Content="📚  Assign Teacher"
+                        <Button x:Name="btnNavPendingTeachers"
+                                Content="⏳   Pending Teachers"
                                 Height="44" Background="Transparent"
                                 Foreground="White" BorderThickness="0"
                                 HorizontalContentAlignment="Left"
-                                Padding="20,0"
-                                Click="btnAssignTeacher_Click"/>
-                        <Button Content="📅  Exam Schedule"
-                         Height="44" Background="Transparent"
-                         Foreground="White" BorderThickness="0"
-                         HorizontalContentAlignment="Left"
-                         Padding="20,0"
-                         Click="btnExamSchedule_Click"/>
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavPendingTeachers_Click"/>
 
-                        <!-- Logout at bottom -->
-                        <Button Content="🚪  Logout"
+                        <Button x:Name="btnNavRegisterTeacher"
+                                Content="➕   Register Teacher"
+                                Height="44" Background="Transparent"
+                                Foreground="White" BorderThickness="0"
+                                HorizontalContentAlignment="Left"
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavRegisterTeacher_Click"/>
+
+                        <TextBlock Text="ACADEMICS" FontSize="10"
+                                   Foreground="#7B75C9"
+                                   Margin="20,12,0,4"/>
+
+                        <Button x:Name="btnNavExamSchedule"
+                                Content="📅   Exam Schedule"
+                                Height="44" Background="Transparent"
+                                Foreground="White" BorderThickness="0"
+                                HorizontalContentAlignment="Left"
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavExamSchedule_Click"/>
+                        <Button x:Name="btnNavAcademicYear"
+                                Content="📆   Academic Year"
+                                Height="44" Background="Transparent"
+                                Foreground="White" BorderThickness="0"
+                                HorizontalContentAlignment="Left"
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavAcademicYear_Click"/>
+                        <Button x:Name="btnNavTeacherAssignment"
+                                Content="📋   Teacher Assignment"
+                                Height="44" Background="Transparent"
+                                Foreground="White" BorderThickness="0"
+                                HorizontalContentAlignment="Left"
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavTeacherAssignment_Click"/>
+
+                        <TextBlock Text="OPERATIONS" FontSize="10"
+                                   Foreground="#7B75C9"
+                                   Margin="20,12,0,4"/>
+
+                        <Button x:Name="btnNavAttendance"
+                                Content="✅   Attendance"
+                                Height="44" Background="Transparent"
+                                Foreground="White" BorderThickness="0"
+                                HorizontalContentAlignment="Left"
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavAttendance_Click"/>
+                        <Button x:Name="btnNavResults"
+                                Content="📝   Results"
+                                Height="44" Background="Transparent"
+                                Foreground="White" BorderThickness="0"
+                                HorizontalContentAlignment="Left"
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavResults_Click"/>
+                        <Button x:Name="btnNavFees"
+                                Content="💰   Fee Collection"
+                                Height="44" Background="Transparent"
+                                Foreground="White" BorderThickness="0"
+                                HorizontalContentAlignment="Left"
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavFees_Click"/>
+                        <Button x:Name="btnNavSalary"
+                                Content="💵   Teacher Salary"
+                                Height="44" Background="Transparent"
+                                Foreground="White" BorderThickness="0"
+                                HorizontalContentAlignment="Left"
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavSalary_Click"/>
+                        <Button x:Name="btnNavExpenses"
+                                Content="📉   Expenses"
+                                Height="44" Background="Transparent"
+                                Foreground="White" BorderThickness="0"
+                                HorizontalContentAlignment="Left"
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavExpenses_Click"/>
+                        <Button x:Name="btnNavPromotion"
+                                Content="⬆   Promotion"
+                                Height="44" Background="Transparent"
+                                Foreground="White" BorderThickness="0"
+                                HorizontalContentAlignment="Left"
+                                Padding="20,0" Margin="0,0,0,2"
+                                Click="btnNavPromotion_Click"/>
+
+                        <!-- Logout -->
+                        <Button x:Name="btnLogout"
+                                Content="🚪   Logout"
                                 Height="44" Background="Transparent"
                                 Foreground="#AFA9EC" BorderThickness="0"
                                 HorizontalContentAlignment="Left"
-                                Padding="20,0"
-                                Margin="0,190,0,0"
+                                Padding="20,0" Margin="0,40,0,0"
                                 Click="btnLogout_Click"/>
                     </StackPanel>
+                    </ScrollViewer>
                 </Border>
 
-                <!-- Main Content Area -->
-                <StackPanel Grid.Column="1" Margin="24">
+                <!-- ── Main Content ───────────────────────────────────── -->
+                <ScrollViewer Grid.Column="1" Margin="24,20,24,20"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Auto">
+                <Grid>
 
-                    <!-- Stats Row -->
-                    <TextBlock Text="Overview" FontSize="16"
-                               FontWeight="SemiBold" Foreground="#3C3489"
-                               Margin="0,0,0,16"/>
+                    <!-- Overview Panel -->
+                    <StackPanel x:Name="pnlOverview">
 
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
+                        <TextBlock Text="Overview"
+                                   FontSize="18" FontWeight="Bold"
+                                   Foreground="#3C3489"
+                                   Margin="0,0,0,20"/>
 
-                        <!-- Pending Students Card -->
-                        <Border Background="#FFF8E7" CornerRadius="8"
-                                BorderBrush="#FFE082" BorderThickness="1"
-                                Width="148" Height="80" Margin="0,0,12,0">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock x:Name="txtPendingStudentsCount"
-                                           Text="0" FontSize="28" FontWeight="Bold"
-                                           Foreground="#F59E0B" HorizontalAlignment="Center"/>
-                                <TextBlock Text="Pending Students" FontSize="11"
-                                           Foreground="#888" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </Border>
+                        <!-- Stats Cards -->
+                        <WrapPanel Margin="0,0,0,24">
 
-                        <!-- Pending Teachers Card -->
-                        <Border Background="#FFF8E7" CornerRadius="8"
-                                BorderBrush="#FFE082" BorderThickness="1"
-                                Width="148" Height="80" Margin="0,0,12,0">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock x:Name="txtPendingTeachersCount"
-                                           Text="0" FontSize="28" FontWeight="Bold"
-                                           Foreground="#F59E0B" HorizontalAlignment="Center"/>
-                                <TextBlock Text="Pending Teachers" FontSize="11"
-                                           Foreground="#888" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </Border>
+                            <Border Background="#F0F7FF" CornerRadius="8"
+                                    BorderBrush="#BFDBFE" BorderThickness="1"
+                                    Width="160" Height="90" Margin="0,0,16,0">
+                                <StackPanel VerticalAlignment="Center"
+                                            HorizontalAlignment="Center">
+                                    <TextBlock x:Name="txtTotalStudents"
+                                               Text="0" FontSize="32"
+                                               FontWeight="Bold"
+                                               Foreground="#3B82F6"
+                                               HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Total Students"
+                                               FontSize="11" Foreground="#888"
+                                               HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
 
-                        <!-- Total Students Card -->
-                        <Border Background="#F0F7FF" CornerRadius="8"
-                                BorderBrush="#BFDBFE" BorderThickness="1"
-                                Width="148" Height="80" Margin="0,0,12,0">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock x:Name="txtTotalStudentsCount"
-                                           Text="0" FontSize="28" FontWeight="Bold"
-                                           Foreground="#3B82F6" HorizontalAlignment="Center"/>
-                                <TextBlock Text="Total Students" FontSize="11"
-                                           Foreground="#888" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </Border>
+                            <Border Background="#F0FFF4" CornerRadius="8"
+                                    BorderBrush="#BBF7D0" BorderThickness="1"
+                                    Width="160" Height="90" Margin="0,0,16,0">
+                                <StackPanel VerticalAlignment="Center"
+                                            HorizontalAlignment="Center">
+                                    <TextBlock x:Name="txtTotalTeachers"
+                                               Text="0" FontSize="32"
+                                               FontWeight="Bold"
+                                               Foreground="#22C55E"
+                                               HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Total Teachers"
+                                               FontSize="11" Foreground="#888"
+                                               HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
 
-                        <!-- Total Teachers Card -->
-                        <Border Background="#F0FFF4" CornerRadius="8"
-                                BorderBrush="#BBF7D0" BorderThickness="1"
-                                Width="148" Height="80">
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock x:Name="txtTotalTeachersCount"
-                                           Text="0" FontSize="28" FontWeight="Bold"
-                                           Foreground="#22C55E" HorizontalAlignment="Center"/>
-                                <TextBlock Text="Total Teachers" FontSize="11"
-                                           Foreground="#888" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </Border>
+                            <Border Background="#FFF8E7" CornerRadius="8"
+                                    BorderBrush="#FFE082" BorderThickness="1"
+                                    Width="160" Height="90" Margin="0,0,16,0">
+                                <StackPanel VerticalAlignment="Center"
+                                            HorizontalAlignment="Center">
+                                    <TextBlock x:Name="txtPendingStudents"
+                                               Text="0" FontSize="32"
+                                               FontWeight="Bold"
+                                               Foreground="#F59E0B"
+                                               HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Pending Students"
+                                               FontSize="11" Foreground="#888"
+                                               HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="#FFF8E7" CornerRadius="8"
+                                    BorderBrush="#FFE082" BorderThickness="1"
+                                    Width="160" Height="90">
+                                <StackPanel VerticalAlignment="Center"
+                                            HorizontalAlignment="Center">
+                                    <TextBlock x:Name="txtPendingTeachers"
+                                               Text="0" FontSize="32"
+                                               FontWeight="Bold"
+                                               Foreground="#F59E0B"
+                                               HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Pending Teachers"
+                                               FontSize="11" Foreground="#888"
+                                               HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+
+                        </WrapPanel>
+
+                        <!-- Recent Pending Students -->
+                        <TextBlock Text="Recent Pending Students"
+                                   FontSize="14" FontWeight="SemiBold"
+                                   Foreground="#3C3489"
+                                   Margin="0,0,0,10"/>
+
+                        <DataGrid x:Name="dgOverviewStudents"
+                                  Height="200"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  GridLinesVisibility="Horizontal"
+                                  HeadersVisibility="Column"
+                                  BorderBrush="#E0DEEB"
+                                  BorderThickness="1"
+                                  RowHeight="34" FontSize="12">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="ID"
+                                    Binding="{Binding StudentID}" Width="50"/>
+                                <DataGridTextColumn Header="Full Name"
+                                    Binding="{Binding FullName}" Width="160"/>
+                                <DataGridTextColumn Header="Class"
+                                    Binding="{Binding ClassName}" Width="100"/>
+                                <DataGridTextColumn Header="Phone"
+                                    Binding="{Binding PhoneNumber}" Width="120"/>
+                                <DataGridTextColumn Header="Status"
+                                    Binding="{Binding Status}" Width="90"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
 
                     </StackPanel>
 
-                    <!-- Data Grid -->
-                    <TextBlock x:Name="txtGridTitle"
-                               Text="Pending Student Requests"
-                               FontSize="14" FontWeight="SemiBold"
-                               Foreground="#3C3489" Margin="0,0,0,10"/>
+                    <!-- Students Panel -->
+                    <StackPanel x:Name="pnlStudents" Visibility="Collapsed">
 
-                    <DataGrid x:Name="dgMain"
-                              Height="320" AutoGenerateColumns="False"
-                              IsReadOnly="True" GridLinesVisibility="Horizontal"
-                              HeadersVisibility="Column"
-                              BorderBrush="#E0DEEB" BorderThickness="1"
-                              RowHeight="36" FontSize="12">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="ID" Binding="{Binding StudentID}" Width="50"/>
-                            <DataGridTextColumn Header="Full Name" Binding="{Binding FullName}" Width="150"/>
-                            <DataGridTextColumn Header="Class" Binding="{Binding ClassName}" Width="100"/>
-                            <DataGridTextColumn Header="Phone" Binding="{Binding PhoneNumber}" Width="120"/>
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                        <!-- Title and Register Button -->
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Students"
+                                       FontSize="18" FontWeight="Bold"
+                                       Foreground="#3C3489"
+                                       VerticalAlignment="Center"/>
+                            <Button Grid.Column="1"
+                                    Content="➕ Register New Student"
+                                    Height="36" Padding="16,0"
+                                    Background="#3C3489" Foreground="White"
+                                    BorderThickness="0"
+                                    Click="btnNavRegisterStudent_Click"/>
+                        </Grid>
 
-                    <!-- Approve Reject Buttons -->
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <Button Content="✔ Approve"
-                                Width="120" Height="36"
-                                Background="#22C55E" Foreground="White"
-                                BorderThickness="0" Margin="0,2,10,0"
-                                Click="btnApprove_Click"/>
-                        <Button Content="✘ Reject"
-                                Width="120" Height="36"
-                                Background="#EF4444" Foreground="White"
-                                BorderThickness="0"
-                                Click="btnReject_Click"/>
+                        <!-- Search and Filter -->
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="160"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBox x:Name="txtStudentSearch"
+                                     Height="36" Padding="10,0"
+                                     VerticalContentAlignment="Center"
+                                     Tag="Search by name..."
+                                     TextChanged="txtStudentSearch_TextChanged"/>
+
+                            <ComboBox x:Name="cmbStudentFilter"
+                                      Grid.Column="2" Height="36"
+                                      SelectionChanged="cmbStudentFilter_SelectionChanged">
+                                <ComboBoxItem Content="All" IsSelected="True"/>
+                                <ComboBoxItem Content="Pending"/>
+                                <ComboBoxItem Content="Approved"/>
+                                <ComboBoxItem Content="Rejected"/>
+                            </ComboBox>
+                        </Grid>
+
+                        <!-- DataGrid -->
+                        <DataGrid x:Name="dgStudents"
+                                  Height="380"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  GridLinesVisibility="Horizontal"
+                                  HeadersVisibility="Column"
+                                  BorderBrush="#E0DEEB"
+                                  BorderThickness="1"
+                                  RowHeight="34" FontSize="12"
+                                  SelectionChanged="dgStudents_SelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="ID"
+                                    Binding="{Binding StudentID}" Width="50"/>
+                                <DataGridTextColumn Header="Full Name"
+                                    Binding="{Binding FullName}" Width="150"/>
+                                <DataGridTextColumn Header="Class"
+                                    Binding="{Binding ClassName}" Width="90"/>
+                                <DataGridTextColumn Header="Phone"
+                                    Binding="{Binding PhoneNumber}" Width="110"/>
+                                <DataGridTextColumn Header="Email"
+                                    Binding="{Binding Email}" Width="160"/>
+                                <DataGridTextColumn Header="Status"
+                                    Binding="{Binding Status}" Width="80"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- Action Buttons -->
+                        <StackPanel Orientation="Horizontal"
+                                    Margin="0,12,0,0">
+                            <Button Content="👁 View Photo"
+                                    Width="110" Height="36"
+                                    Background="#F7F6FF"
+                                    Foreground="#3C3489"
+                                    BorderBrush="#D6D3F5"
+                                    BorderThickness="1"
+                                    Margin="0,0,10,0"
+                                    Click="btnViewPhoto_Click"/>
+                            <Button Content="✔ Approve"
+                                    Width="100" Height="36"
+                                    Background="#22C55E"
+                                    Foreground="White"
+                                    BorderThickness="0"
+                                    Margin="0,0,10,0"
+                                    Click="btnApproveStudent_Click"/>
+                            <Button Content="✘ Reject"
+                                    Width="100" Height="36"
+                                    Background="#EF4444"
+                                    Foreground="White"
+                                    BorderThickness="0"
+                                    Click="btnRejectStudent_Click"/>
+                        </StackPanel>
+
                     </StackPanel>
 
-                </StackPanel>
+                    <!-- Teachers Panel -->
+                    <StackPanel x:Name="pnlTeachers" Visibility="Collapsed">
+
+                        <!-- Title and Register Button -->
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Teachers"
+                                       FontSize="18" FontWeight="Bold"
+                                       Foreground="#3C3489"
+                                       VerticalAlignment="Center"/>
+                            <Button Grid.Column="1"
+                                    Content="➕ Register New Teacher"
+                                    Height="36" Padding="16,0"
+                                    Background="#3C3489" Foreground="White"
+                                    BorderThickness="0"
+                                    Click="btnNavRegisterTeacher_Click"/>
+                        </Grid>
+
+                        <!-- Search and Filter -->
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="160"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBox x:Name="txtTeacherSearch"
+                                     Height="36" Padding="10,0"
+                                     VerticalContentAlignment="Center"
+                                     TextChanged="txtTeacherSearch_TextChanged"/>
+
+                            <ComboBox x:Name="cmbTeacherFilter"
+                                      Grid.Column="2" Height="36"
+                                      SelectionChanged="cmbTeacherFilter_SelectionChanged">
+                                <ComboBoxItem Content="All" IsSelected="True"/>
+                                <ComboBoxItem Content="Pending"/>
+                                <ComboBoxItem Content="Approved"/>
+                                <ComboBoxItem Content="Rejected"/>
+                            </ComboBox>
+                        </Grid>
+
+                        <!-- DataGrid -->
+                        <DataGrid x:Name="dgTeachers"
+                                  Height="380"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  GridLinesVisibility="Horizontal"
+                                  HeadersVisibility="Column"
+                                  BorderBrush="#E0DEEB"
+                                  BorderThickness="1"
+                                  RowHeight="34" FontSize="12"
+                                  SelectionChanged="dgTeachers_SelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="ID"
+                                    Binding="{Binding TeacherID}" Width="50"/>
+                                <DataGridTextColumn Header="Full Name"
+                                    Binding="{Binding FullName}" Width="150"/>
+                                <DataGridTextColumn Header="Qualification"
+                                    Binding="{Binding Qualification}" Width="110"/>
+                                <DataGridTextColumn Header="Phone"
+                                    Binding="{Binding PhoneNumber}" Width="110"/>
+                                <DataGridTextColumn Header="Email"
+                                    Binding="{Binding Email}" Width="160"/>
+                                <DataGridTextColumn Header="Status"
+                                    Binding="{Binding Status}" Width="80"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- Action Buttons -->
+                        <StackPanel Orientation="Horizontal"
+                                    Margin="0,12,0,0">
+                            <Button Content="📄 View CV"
+                                    Width="100" Height="36"
+                                    Background="#F7F6FF"
+                                    Foreground="#3C3489"
+                                    BorderBrush="#D6D3F5"
+                                    BorderThickness="1"
+                                    Margin="0,0,10,0"
+                                    Click="btnViewCV_Click"/>
+                            <Button Content="✔ Approve"
+                                    Width="100" Height="36"
+                                    Background="#22C55E"
+                                    Foreground="White"
+                                    BorderThickness="0"
+                                    Margin="0,0,10,0"
+                                    Click="btnApproveTeacher_Click"/>
+                            <Button Content="✘ Reject"
+                                    Width="100" Height="36"
+                                    Background="#EF4444"
+                                    Foreground="White"
+                                    BorderThickness="0"
+                                    Click="btnRejectTeacher_Click"/>
+                        </StackPanel>
+
+                    </StackPanel>
+
+                </Grid>
+                </ScrollViewer>
+
             </Grid>
         </Border>
     </Border>

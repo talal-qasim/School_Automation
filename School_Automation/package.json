@@ -1,0 +1,14 @@
+{
+  "name": "school-automation",
+  "version": "1.0.0",
+  "description": "C# WPF School Automation System permanent memory and test suite system configuration.",
+  "scripts": {
+    "test:all": "bash scripts/test-all.sh",
+    "test:e2e": "playwright test",
+    "test:unit": "vitest run"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "vitest": "^1.0.0"
+  }
+}
