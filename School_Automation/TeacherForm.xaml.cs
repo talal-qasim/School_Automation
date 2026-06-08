@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,10 +13,13 @@ namespace School_Automation
 
         // Stores selected CV path
         private string selectedCVPath = string.Empty;
+        private string selectedPhotoPath = string.Empty;
 
-        // Folder where CVs will be saved
+        // Folders where files will be saved
         private string cvFolder = Path.Combine(
             AppDomain.CurrentDomain.BaseDirectory, "TeacherCVs");
+        private string photoFolder = Path.Combine(
+            AppDomain.CurrentDomain.BaseDirectory, "TeacherPhotos");
 
         public TeacherRegistration()
         {
@@ -29,6 +32,8 @@ namespace School_Automation
         {
             if (!Directory.Exists(cvFolder))
                 Directory.CreateDirectory(cvFolder);
+            if (!Directory.Exists(photoFolder))
+                Directory.CreateDirectory(photoFolder);
         }
 
         // ─── Upload CV ────────────────────────────────────────────────────
@@ -54,6 +59,39 @@ namespace School_Automation
             string destPath = Path.Combine(cvFolder, fileName);
             File.Copy(sourcePath, destPath, true);
             return destPath;
+        }
+
+        // ─── Upload Photo ─────────────────────────────────────────────────
+        private void btnUploadPhoto_Click(object sender, RoutedEventArgs e)
+        {
+            Microsoft.Win32.OpenFileDialog dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Select Profile Photo",
+                Filter = "Image Files (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png"
+            };
+
+            if (dlg.ShowDialog() == true)
+            {
+                selectedPhotoPath = dlg.FileName;
+                txtPhotoName.Text = Path.GetFileName(selectedPhotoPath);
+
+                System.Windows.Media.Imaging.BitmapImage bmp = new System.Windows.Media.Imaging.BitmapImage();
+                bmp.BeginInit();
+                bmp.UriSource = new Uri(selectedPhotoPath);
+                bmp.EndInit();
+                imgPhotoPreview.Source = bmp;
+            }
+        }
+
+        // ─── Save Photo to Folder ─────────────────────────────────────────
+        private string SavePhoto(string sourcePath, string teacherName)
+        {
+            if (string.IsNullOrWhiteSpace(sourcePath)) return string.Empty;
+            string ext = Path.GetExtension(sourcePath);
+            string fileName = $"{teacherName.Replace(" ", "_")}_{DateTime.Now:yyyyMMddHHmmss}{ext}";
+            string destPath = Path.Combine(photoFolder, fileName);
+            File.Copy(sourcePath, destPath, true);
+            return Path.Combine("TeacherPhotos", fileName);
         }
 
         // ─── Validation ───────────────────────────────────────────────────
@@ -83,6 +121,9 @@ namespace School_Automation
             if (cmbQualification.SelectedItem == null)
             { MessageBox.Show("Please select Qualification.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return false; }
 
+            if (string.IsNullOrWhiteSpace(txtSubjectSpecialization.Text))
+            { MessageBox.Show("Please enter Subject Specialization.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return false; }
+
             if (string.IsNullOrWhiteSpace(selectedCVPath))
             { MessageBox.Show("Please upload your CV.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return false; }
 
@@ -99,9 +140,9 @@ namespace School_Automation
 
             try
             {
-                // Save CV to folder
-                string savedCVPath = SaveCV(
-                    selectedCVPath, txtFullName.Text.Trim());
+                // Save files to folder
+                string savedCVPath = SaveCV(selectedCVPath, txtFullName.Text.Trim());
+                string savedPhotoPath = SavePhoto(selectedPhotoPath, txtFullName.Text.Trim());
 
                 using (SqlConnection con = new SqlConnection(connectionString))
                 {
@@ -111,11 +152,11 @@ namespace School_Automation
                         INSERT INTO dbo.TeacherTable
                             (FullName, FatherName, DateOfBirth, Gender,
                              CNIC, PhoneNumber, Email, Qualification,
-                             PreviousSchool, CVPath, Address, Status)
+                             PreviousSchool, SubjectSpecialization, CVPath, PhotoPath, Address, Status)
                         VALUES
                             (@FullName, @FatherName, @DOB, @Gender,
                              @CNIC, @Phone, @Email, @Qualification,
-                             @PreviousSchool, @CVPath, @Address, 'Pending');
+                             @PreviousSchool, @SubjectSpecialization, @CVPath, @PhotoPath, @Address, 'Pending');
                         SELECT SCOPE_IDENTITY();";
 
                     SqlCommand cmd = new SqlCommand(query, con);
@@ -138,8 +179,12 @@ namespace School_Automation
                     cmd.Parameters.AddWithValue("@PreviousSchool",
                         string.IsNullOrWhiteSpace(txtPreviousSchool.Text)
                         ? DBNull.Value : txtPreviousSchool.Text.Trim());
+                    cmd.Parameters.AddWithValue("@SubjectSpecialization",
+                        txtSubjectSpecialization.Text.Trim());
                     cmd.Parameters.AddWithValue("@CVPath",
                         savedCVPath);
+                    cmd.Parameters.AddWithValue("@PhotoPath",
+                        string.IsNullOrWhiteSpace(savedPhotoPath) ? DBNull.Value : savedPhotoPath);
                     cmd.Parameters.AddWithValue("@Address",
                         txtAddress.Text.Trim());
 
@@ -179,9 +224,13 @@ namespace School_Automation
             txtEmail.Clear();
             cmbQualification.SelectedIndex = -1;
             txtPreviousSchool.Clear();
+            txtSubjectSpecialization.Clear();
             txtAddress.Clear();
             txtCVName.Text = "No CV selected";
+            txtPhotoName.Text = "No photo selected";
+            imgPhotoPreview.Source = null;
             selectedCVPath = string.Empty;
+            selectedPhotoPath = string.Empty;
             txtFullName.Focus();
         }
     }

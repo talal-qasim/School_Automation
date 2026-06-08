@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using System.IO;
 using System.Net;
@@ -9,16 +9,32 @@ using Microsoft.Data.SqlClient;
 
 namespace School_Automation
 {
-    public partial class AdminDashboard : Window
+    public partial class AdminDashboard : Page
     {
         // School email credentials for sending auto emails
         private const string SchoolEmail = "qasschoolsystem@gmail.com";
         private const string SchoolPassword = "your_app_password_here";
 
-        public AdminDashboard()
+        public AdminDashboard(string initialView = "Overview")
         {
             InitializeComponent();
-            LoadOverview();
+            
+            if (initialView == "Students")
+            {
+                HideAllPanels();
+                pnlStudents.Visibility = Visibility.Visible;
+                LoadStudents();
+            }
+            else if (initialView == "Teachers")
+            {
+                HideAllPanels();
+                pnlTeachers.Visibility = Visibility.Visible;
+                LoadTeachers();
+            }
+            else
+            {
+                LoadOverview();
+            }
         }
 
         // ─── Show/Hide Panels ─────────────────────────────────────────────
@@ -195,6 +211,19 @@ namespace School_Automation
             }
         }
 
+        private void btnRegisterNewStudent_Click(object sender, RoutedEventArgs e)
+        {
+            MainWindow studentRegistration = new MainWindow();
+            studentRegistration.Show();
+        }
+
+        private void btnRegisterNewTeacher_Click(object sender, RoutedEventArgs e)
+        {
+            TeacherRegistration teacherRegistration = new TeacherRegistration();
+            teacherRegistration.Show();
+        }
+
+        // ─── Students ─────────────────────────────────────────────────────
         // ─── Send Email ───────────────────────────────────────────────────
         private void SendCredentialsEmail(string toEmail, string name,
             string username, string password, string role)
@@ -274,23 +303,65 @@ QAS School System Muzaffargarh"
             {
                 using SqlConnection con = DatabaseHelper.OpenConnection();
 
+                // ── Step 1: Approve student and activate enrollment ───────────
                 SqlCommand updateCmd = new SqlCommand(@"
-                    UPDATE dbo.StudentTable SET Status = 'Approved' WHERE StudentID = @ID;
-                    UPDATE dbo.EnrollmentTable SET Status = 'Active'
-                    WHERE StudentID = @ID AND AcademicYearID = @YearID;", con);
+            UPDATE dbo.StudentTable
+            SET Status = 'Approved'
+            WHERE StudentID = @ID;
+
+            UPDATE dbo.EnrollmentTable
+            SET Status = 'Active'
+            WHERE StudentID      = @ID
+            AND   AcademicYearID = @YearID;", con);
                 updateCmd.Parameters.AddWithValue("@ID", studentID);
                 updateCmd.Parameters.AddWithValue("@YearID", yearID);
                 updateCmd.ExecuteNonQuery();
 
+                // ── Step 2: Get ClassID for this student ──────────────────────
+                SqlCommand classCmd = new SqlCommand(@"
+            SELECT ClassID
+            FROM dbo.EnrollmentTable
+            WHERE StudentID      = @ID
+            AND   AcademicYearID = @YearID", con);
+                classCmd.Parameters.AddWithValue("@ID", studentID);
+                classCmd.Parameters.AddWithValue("@YearID", yearID);
+                int classID = Convert.ToInt32(classCmd.ExecuteScalar());
+
+                // ── Step 3: Count existing roll numbers in same class ─────────
+                SqlCommand countCmd = new SqlCommand(@"
+            SELECT COUNT(*)
+            FROM dbo.EnrollmentTable
+            WHERE ClassID        = @ClassID
+            AND   AcademicYearID = @YearID
+            AND   RollNumber     IS NOT NULL", con);
+                countCmd.Parameters.AddWithValue("@ClassID", classID);
+                countCmd.Parameters.AddWithValue("@YearID", yearID);
+                int existingCount = Convert.ToInt32(countCmd.ExecuteScalar());
+
+                // ── Step 4: Generate roll number → 01, 02, 03... ─────────────
+                string rollNumber = (existingCount + 1).ToString("D2");
+
+                // ── Step 5: Save roll number to EnrollmentTable ───────────────
+                SqlCommand rollCmd = new SqlCommand(@"
+            UPDATE dbo.EnrollmentTable
+            SET    RollNumber    = @RollNumber
+            WHERE  StudentID      = @ID
+            AND    AcademicYearID = @YearID", con);
+                rollCmd.Parameters.AddWithValue("@RollNumber", rollNumber);
+                rollCmd.Parameters.AddWithValue("@ID", studentID);
+                rollCmd.Parameters.AddWithValue("@YearID", yearID);
+                rollCmd.ExecuteNonQuery();
+
+                // ── Step 6: Generate credentials ─────────────────────────────
                 string username = GenerateUsername(fullName, "Student");
                 string password = username;
                 string passwordHash = DatabaseHelper.HashPassword(password);
 
                 SqlCommand userCmd = new SqlCommand(@"
-                    INSERT INTO dbo.UserTable
-                        (Username, PasswordHash, Role, ReferenceID, Email)
-                    VALUES
-                        (@Username, @Password, 'Student', @StudentID, @Email);", con);
+            INSERT INTO dbo.UserTable
+                (Username, PasswordHash, Role, ReferenceID, Email)
+            VALUES
+                (@Username, @Password, 'Student', @StudentID, @Email);", con);
                 userCmd.Parameters.AddWithValue("@Username", username);
                 userCmd.Parameters.AddWithValue("@Password", passwordHash);
                 userCmd.Parameters.AddWithValue("@StudentID", studentID);
@@ -298,10 +369,17 @@ QAS School System Muzaffargarh"
                     string.IsNullOrWhiteSpace(email) ? DBNull.Value : email);
                 userCmd.ExecuteNonQuery();
 
+                // ── Step 7: Send email ────────────────────────────────────────
                 SendCredentialsEmail(email, fullName, username, password, "Student");
 
+                // ── Step 8: Show success message ──────────────────────────────
                 MessageBox.Show(
-                    $"Student approved successfully!\n\nCredentials generated:\nUsername: {username}\nPassword: {password}\n\nCredentials sent to {email}",
+                    $"Student approved successfully!\n\n" +
+                    $"Roll Number : {rollNumber}\n\n" +
+                    $"Credentials generated:\n" +
+                    $"Username : {username}\n" +
+                    $"Password : {password}\n\n" +
+                    $"Credentials sent to {email}",
                     "Approved", MessageBoxButton.OK,
                     MessageBoxImage.Information);
 
@@ -587,116 +665,6 @@ QAS School System Muzaffargarh"
             SelectionChangedEventArgs e)
         { }
 
-        // ─── Sidebar Navigation ───────────────────────────────────────────
-        private void btnNavOverview_Click(object sender,
-            RoutedEventArgs e) => LoadOverview();
-
-        private void btnNavAllStudents_Click(object sender,
-            RoutedEventArgs e)
-        {
-            HideAllPanels();
-            pnlStudents.Visibility = Visibility.Visible;
-            LoadStudents();
-        }
-
-        private void btnNavPendingStudents_Click(object sender,
-            RoutedEventArgs e)
-        {
-            HideAllPanels();
-            pnlStudents.Visibility = Visibility.Visible;
-            cmbStudentFilter.SelectedIndex = 1;
-            LoadStudents("", "Pending");
-        }
-
-        private void btnNavAllTeachers_Click(object sender,
-            RoutedEventArgs e)
-        {
-            HideAllPanels();
-            pnlTeachers.Visibility = Visibility.Visible;
-            LoadTeachers();
-        }
-
-        private void btnNavPendingTeachers_Click(object sender,
-            RoutedEventArgs e)
-        {
-            HideAllPanels();
-            pnlTeachers.Visibility = Visibility.Visible;
-            cmbTeacherFilter.SelectedIndex = 1;
-            LoadTeachers("", "Pending");
-        }
-
-        private void btnNavRegisterStudent_Click(object sender,
-            RoutedEventArgs e)
-        {
-            MainWindow studentForm = new MainWindow();
-            studentForm.ShowDialog();
-            LoadStudents();
-            LoadOverview();
-        }
-
-        private void btnNavRegisterTeacher_Click(object sender,
-            RoutedEventArgs e)
-        {
-            TeacherRegistration teacherForm = new TeacherRegistration();
-            teacherForm.ShowDialog();
-            LoadTeachers();
-            LoadOverview();
-        }
-
-        private void btnNavExamSchedule_Click(object sender,
-            RoutedEventArgs e)
-        {
-            ExamSchedule examForm = new ExamSchedule();
-            examForm.ShowDialog();
-        }
-
-        private void btnLogout_Click(object sender, RoutedEventArgs e)
-        {
-            LandingPage landing = new LandingPage();
-            landing.Show();
-            this.Close();
-        }
-
-        private void btnNavAcademicYear_Click(object sender, RoutedEventArgs e)
-        {
-            AcademicYear yearForm = new AcademicYear();
-            yearForm.ShowDialog();
-        }
-
-        private void btnNavTeacherAssignment_Click(object sender, RoutedEventArgs e)
-        {
-            TeacherAssignment assignmentForm = new TeacherAssignment();
-            assignmentForm.ShowDialog();
-        }
-
-        private void btnNavAttendance_Click(object sender, RoutedEventArgs e)
-        {
-            new AttendanceMarking().ShowDialog();
-        }
-
-        private void btnNavResults_Click(object sender, RoutedEventArgs e)
-        {
-            new ResultsEntry().ShowDialog();
-        }
-
-        private void btnNavFees_Click(object sender, RoutedEventArgs e)
-        {
-            new FeeCollection().ShowDialog();
-        }
-
-        private void btnNavSalary_Click(object sender, RoutedEventArgs e)
-        {
-            new SalaryPayment().ShowDialog();
-        }
-
-        private void btnNavExpenses_Click(object sender, RoutedEventArgs e)
-        {
-            new ExpenseEntry().ShowDialog();
-        }
-
-        private void btnNavPromotion_Click(object sender, RoutedEventArgs e)
-        {
-            new StudentPromotion().ShowDialog();
-        }
+        // Note: Global operations like AcademicYear, Attendance, etc. are now handled by MainShell directly if clicked from its sidebar.
     }
 }

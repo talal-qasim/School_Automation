@@ -1,7 +1,7 @@
 <Window x:Class="School_Automation.FeeCollection"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Fee Collection" Height="560" Width="720"
+        Title="Fee Collection" Height="691" Width="720"
         MinHeight="480" MinWidth="520"
         WindowStartupLocation="CenterScreen" ResizeMode="CanResize">
     <Border Background="#F0EFF8" Padding="16">

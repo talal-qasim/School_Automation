@@ -1,7 +1,7 @@
 <Window x:Class="School_Automation.AttendanceMarking"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Attendance Marking" Height="620" Width="900"
+        Title="Attendance Marking" Height="620" Width="950"
         MinHeight="520" MinWidth="700"
         WindowStartupLocation="CenterScreen" ResizeMode="CanResize">
     <Border Background="#F0EFF8" Padding="16">

@@ -1,112 +1,25 @@
-﻿<Window x:Class="School_Automation.StudentDashboard"
+<Page x:Class="School_Automation.StudentDashboard"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Student Dashboard"
-        Height="650" Width="1100"
-        WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize">
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        TextElement.Foreground="{DynamicResource MaterialDesignBody}"
+        TextElement.FontWeight="Regular"
+        TextElement.FontSize="13"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="Auto"
+        FontFamily="{DynamicResource MaterialDesignFont}"
+        Title="Student Dashboard">
 
-    <Border Background="#F0EFF8" Padding="16">
-        <Border Background="White" CornerRadius="10"
-                BorderBrush="#E0DEEB" BorderThickness="1">
+    <materialDesign:TransitioningContent OpeningEffect="{materialDesign:TransitionEffect FadeIn, Duration=0:0:0.4}">
+        <Border Background="{StaticResource AppPanelColor}" CornerRadius="10"
+                BorderBrush="{StaticResource AppBorderColor}" BorderThickness="1" Margin="10">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="220"/>
-                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="329*"/>
+                    <ColumnDefinition Width="39*"/>
                 </Grid.ColumnDefinitions>
-
-                <!-- ── Sidebar ────────────────────────────────────────── -->
-                <Border Background="#3C3489" CornerRadius="10,0,0,10"
-                        Grid.Column="0">
-                    <StackPanel>
-
-                        <!-- Logo and Title -->
-                        <StackPanel Margin="0,24,0,24"
-                                    HorizontalAlignment="Center">
-                            <TextBlock Text="👨‍🎓" FontSize="32"
-                                       HorizontalAlignment="Center"/>
-                            <TextBlock x:Name="txtSidebarName"
-                                       Text="Student"
-                                       FontSize="14" FontWeight="Bold"
-                                       Foreground="White"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,8,0,0"
-                                       TextWrapping="Wrap"
-                                       TextAlignment="Center"/>
-                            <TextBlock x:Name="txtSidebarClass"
-                                       Text=""
-                                       FontSize="11" Foreground="#AFA9EC"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,2,0,0"/>
-                        </StackPanel>
-
-                        <!-- Divider -->
-                        <Border Height="1" Background="#4D4699"
-                                Margin="16,0,16,16"/>
-
-                        <!-- Nav Buttons -->
-                        <Button x:Name="btnNavHome"
-                                Content="🏠   Home"
-                                Height="44" Background="#4D4699"
-                                Foreground="White" BorderThickness="0"
-                                HorizontalContentAlignment="Left"
-                                Padding="20,0" Margin="0,0,0,2"
-                                Click="btnNavHome_Click"/>
-
-                        <Button x:Name="btnNavResults"
-                                Content="📊   My Results"
-                                Height="44" Background="Transparent"
-                                Foreground="White" BorderThickness="0"
-                                HorizontalContentAlignment="Left"
-                                Padding="20,0" Margin="0,0,0,2"
-                                Click="btnNavResults_Click"/>
-
-                        <Button x:Name="btnNavAttendance"
-                                Content="📅   My Attendance"
-                                Height="44" Background="Transparent"
-                                Foreground="White" BorderThickness="0"
-                                HorizontalContentAlignment="Left"
-                                Padding="20,0" Margin="0,0,0,2"
-                                Click="btnNavAttendance_Click"/>
-
-                        <Button x:Name="btnNavFee"
-                                Content="💰   My Fee Status"
-                                Height="44" Background="Transparent"
-                                Foreground="White" BorderThickness="0"
-                                HorizontalContentAlignment="Left"
-                                Padding="20,0" Margin="0,0,0,2"
-                                Click="btnNavFee_Click"/>
-
-                        <Button x:Name="btnNavLessonPlan"
-                                Content="📚   Lesson Plan"
-                                Height="44" Background="Transparent"
-                                Foreground="White" BorderThickness="0"
-                                HorizontalContentAlignment="Left"
-                                Padding="20,0" Margin="0,0,0,2"
-                                Click="btnNavLessonPlan_Click"/>
-
-                        <Button x:Name="btnNavNotices"
-                                Content="📢   Notices"
-                                Height="44" Background="Transparent"
-                                Foreground="White" BorderThickness="0"
-                                HorizontalContentAlignment="Left"
-                                Padding="20,0" Margin="0,0,0,2"
-                                Click="btnNavNotices_Click"/>
-
-                        <!-- Logout -->
-                        <Button x:Name="btnLogout"
-                                Content="🚪   Logout"
-                                Height="44" Background="Transparent"
-                                Foreground="#AFA9EC" BorderThickness="0"
-                                HorizontalContentAlignment="Left"
-                                Padding="20,0" Margin="0,20,0,0"
-                                Click="btnLogout_Click"/>
-
-                    </StackPanel>
-                </Border>
-
                 <!-- ── Main Content ───────────────────────────────────── -->
-                <Grid Grid.Column="1" Margin="24,20,24,20">
+                <Grid Margin="24,20,24,20" Grid.ColumnSpan="2">
 
                     <!-- ── Home Panel ─────────────────────────────────── -->
                     <StackPanel x:Name="pnlHome">
@@ -198,7 +111,7 @@
                                    Foreground="#3C3489"
                                    Margin="0,0,0,10"/>
 
-                        <DataGrid x:Name="dgNoticesHome"
+                        <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgNoticesHome"
                                   Height="260"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True"
@@ -221,31 +134,35 @@
                     </StackPanel>
 
                     <!-- ── Results Panel ──────────────────────────────── -->
-                    <StackPanel x:Name="pnlResults"
-                                Visibility="Collapsed">
+                    <Grid x:Name="pnlResults" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
 
-                        <TextBlock Text="My Results"
+                        <TextBlock Text="My Results" Grid.Row="0"
                                    FontSize="18" FontWeight="Bold"
                                    Foreground="#3C3489"
                                    Margin="0,0,0,16"/>
 
                         <!-- Filter -->
-                        <StackPanel Orientation="Horizontal"
+                        <StackPanel Orientation="Horizontal" Grid.Row="1"
                                     Margin="0,0,0,12">
                             <TextBlock Text="Spell:"
                                        FontSize="12" Foreground="#555"
                                        VerticalAlignment="Center"
                                        Margin="0,0,10,0"/>
-                            <ComboBox x:Name="cmbResultSpell"
-                                      Width="160" Height="36"
+                            <ComboBox Style="{StaticResource MaterialDesignOutlinedComboBox}" x:Name="cmbResultSpell"
+                                      Width="160"
                                       SelectionChanged="cmbResultSpell_SelectionChanged">
                                 <ComboBoxItem Content="First Spell"/>
                                 <ComboBoxItem Content="Final Spell"/>
                             </ComboBox>
                         </StackPanel>
 
-                        <DataGrid x:Name="dgResults"
-                                  Height="440"
+                        <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgResults"
+                                  Grid.Row="2"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True"
                                   GridLinesVisibility="Horizontal"
@@ -272,19 +189,23 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                    </StackPanel>
+                    </Grid>
 
                     <!-- ── Attendance Panel ───────────────────────────── -->
-                    <StackPanel x:Name="pnlAttendance"
-                                Visibility="Collapsed">
+                    <Grid x:Name="pnlAttendance" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
 
-                        <TextBlock Text="My Attendance"
+                        <TextBlock Text="My Attendance" Grid.Row="0"
                                    FontSize="18" FontWeight="Bold"
                                    Foreground="#3C3489"
                                    Margin="0,0,0,16"/>
 
                         <!-- Summary Cards -->
-                        <StackPanel Orientation="Horizontal"
+                        <StackPanel Orientation="Horizontal" Grid.Row="1"
                                     Margin="0,0,0,16">
 
                             <Border Background="#F0FFF4" CornerRadius="8"
@@ -337,8 +258,8 @@
 
                         </StackPanel>
 
-                        <DataGrid x:Name="dgAttendance"
-                                  Height="400"
+                        <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgAttendance"
+                                  Grid.Row="2"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True"
                                   GridLinesVisibility="Horizontal"
@@ -356,19 +277,23 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                    </StackPanel>
+                    </Grid>
 
                     <!-- ── Fee Panel ──────────────────────────────────── -->
-                    <StackPanel x:Name="pnlFee"
-                                Visibility="Collapsed">
+                    <Grid x:Name="pnlFee" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
 
-                        <TextBlock Text="My Fee Status"
+                        <TextBlock Text="My Fee Status" Grid.Row="0"
                                    FontSize="18" FontWeight="Bold"
                                    Foreground="#3C3489"
                                    Margin="0,0,0,16"/>
 
                         <!-- Fee Info -->
-                        <Border Background="#F7F6FF" CornerRadius="8"
+                        <Border Background="#F7F6FF" CornerRadius="8" Grid.Row="1"
                                 BorderBrush="#D6D3F5" BorderThickness="1"
                                 Padding="16" Margin="0,0,0,16">
                             <StackPanel Orientation="Horizontal">
@@ -392,8 +317,8 @@
                             </StackPanel>
                         </Border>
 
-                        <DataGrid x:Name="dgFee"
-                                  Height="420"
+                        <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgFee"
+                                  Grid.Row="2"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True"
                                   GridLinesVisibility="Horizontal"
@@ -418,26 +343,30 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                    </StackPanel>
+                    </Grid>
 
                     <!-- ── Lesson Plan Panel ──────────────────────────── -->
-                    <StackPanel x:Name="pnlLessonPlan"
-                                Visibility="Collapsed">
+                    <Grid x:Name="pnlLessonPlan" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
 
-                        <TextBlock Text="Lesson Plan"
+                        <TextBlock Text="Lesson Plan" Grid.Row="0"
                                    FontSize="18" FontWeight="Bold"
                                    Foreground="#3C3489"
                                    Margin="0,0,0,16"/>
 
                         <!-- Filter -->
-                        <StackPanel Orientation="Horizontal"
+                        <StackPanel Orientation="Horizontal" Grid.Row="1"
                                     Margin="0,0,0,12">
                             <TextBlock Text="Month:"
                                        FontSize="12" Foreground="#555"
                                        VerticalAlignment="Center"
                                        Margin="0,0,10,0"/>
-                            <ComboBox x:Name="cmbLessonMonth"
-                                      Width="130" Height="36"
+                            <ComboBox Style="{StaticResource MaterialDesignOutlinedComboBox}" x:Name="cmbLessonMonth"
+                                      Width="130"
                                       Margin="0,0,16,0"
                                       SelectionChanged="cmbLessonMonth_SelectionChanged">
                                 <ComboBoxItem Content="January"/>
@@ -457,13 +386,13 @@
                                        FontSize="12" Foreground="#555"
                                        VerticalAlignment="Center"
                                        Margin="0,0,10,0"/>
-                            <ComboBox x:Name="cmbLessonSubject"
-                                      Width="160" Height="36"
+                            <ComboBox Style="{StaticResource MaterialDesignOutlinedComboBox}" x:Name="cmbLessonSubject"
+                                      Width="160"
                                       SelectionChanged="cmbLessonSubject_SelectionChanged"/>
                         </StackPanel>
 
-                        <DataGrid x:Name="dgLessonPlan"
-                                  Height="420"
+                        <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgLessonPlan"
+                                  Grid.Row="2"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True"
                                   GridLinesVisibility="Horizontal"
@@ -487,19 +416,22 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                    </StackPanel>
+                    </Grid>
 
                     <!-- ── Notices Panel ──────────────────────────────── -->
-                    <StackPanel x:Name="pnlNotices"
-                                Visibility="Collapsed">
+                    <Grid x:Name="pnlNotices" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
 
-                        <TextBlock Text="Notice Board"
+                        <TextBlock Text="Notice Board" Grid.Row="0"
                                    FontSize="18" FontWeight="Bold"
                                    Foreground="#3C3489"
                                    Margin="0,0,0,16"/>
 
-                        <DataGrid x:Name="dgNotices"
-                                  Height="500"
+                        <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgNotices"
+                                  Grid.Row="1"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True"
                                   GridLinesVisibility="Horizontal"
@@ -518,10 +450,10 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                    </StackPanel>
+                    </Grid>
 
                 </Grid>
             </Grid>
         </Border>
-    </Border>
-</Window>
+    </materialDesign:TransitioningContent>
+</Page>

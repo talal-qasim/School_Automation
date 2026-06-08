@@ -9,18 +9,30 @@ namespace School_Automation
         private string connectionString =
             @"Server=LAPTOP-8NP4ITT7;Database=School_Automation;Integrated Security=True;TrustServerCertificate=True;";
 
-        public ChangePassword()
+        private string _callerRole = "Landing";
+
+        public ChangePassword(string callerRole = "Landing")
         {
             InitializeComponent();
+            _callerRole = callerRole;
         }
 
         private void btnUpdate_Click(object sender, RoutedEventArgs e)
         {
             string username = txtUsername.Text.Trim();
-            string oldPassword = txtOldPassword.Password.Trim();
-            string newPassword = txtNewPassword.Password.Trim();
-            string confirm = txtConfirmPassword.Password.Trim();
+            string oldPassword = _oldPasswordVisible
+                ? txtOldPasswordVisible.Text.Trim()
+                : txtOldPassword.Password.Trim();
 
+            string newPassword = _newPasswordVisible
+                ? txtNewPasswordVisible.Text.Trim()
+                : txtNewPassword.Password.Trim();
+
+            string confirm = _confirmPasswordVisible
+                ? txtConfirmPasswordVisible.Text.Trim()
+                : txtConfirmPassword.Password.Trim();
+
+            // ── Validation ────────────────────────────────────────────────
             if (string.IsNullOrWhiteSpace(username))
             { MessageBox.Show("Please enter Username.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 
@@ -45,36 +57,52 @@ namespace School_Automation
                 {
                     con.Open();
 
-                    // Check username and old password
-                    string checkQuery = @"
-                        SELECT COUNT(*)
+                    // ── Step 1: Fetch stored hash for username ─────────────
+                    string fetchQuery = @"
+                        SELECT PasswordHash
                         FROM dbo.UserTable
-                        WHERE Username     = @Username
-                        AND   PasswordHash = @OldPassword";
+                        WHERE Username = @Username";
 
-                    SqlCommand checkCmd = new SqlCommand(checkQuery, con);
-                    checkCmd.Parameters.AddWithValue("@Username", username);
-                    checkCmd.Parameters.AddWithValue("@OldPassword", oldPassword);
+                    SqlCommand fetchCmd = new SqlCommand(fetchQuery, con);
+                    fetchCmd.Parameters.AddWithValue("@Username", username);
 
-                    int count = (int)checkCmd.ExecuteScalar();
+                    object result = fetchCmd.ExecuteScalar();
 
-                    if (count == 0)
+                    if (result == null)
                     {
                         MessageBox.Show(
-                            "Username or old password is incorrect.",
+                            "Username not found.",
                             "Error", MessageBoxButton.OK,
                             MessageBoxImage.Error);
                         return;
                     }
 
-                    // Update password
+                    string storedHash = result.ToString()!;
+
+                    // ── Step 2: Verify old password using BCrypt ───────────
+                    bool oldPasswordMatch = DatabaseHelper.VerifyPassword(
+                        oldPassword, storedHash);
+
+                    if (!oldPasswordMatch)
+                    {
+                        MessageBox.Show(
+                            "Old password is incorrect.",
+                            "Error", MessageBoxButton.OK,
+                            MessageBoxImage.Error);
+                        return;
+                    }
+
+                    // ── Step 3: Hash new password using BCrypt ────────────
+                    string hashedNewPassword = DatabaseHelper.HashPassword(newPassword);
+
+                    // ── Step 4: Update password in database ───────────────
                     string updateQuery = @"
                         UPDATE dbo.UserTable
                         SET    PasswordHash = @NewPassword
                         WHERE  Username     = @Username";
 
                     SqlCommand updateCmd = new SqlCommand(updateQuery, con);
-                    updateCmd.Parameters.AddWithValue("@NewPassword", newPassword);
+                    updateCmd.Parameters.AddWithValue("@NewPassword", hashedNewPassword);
                     updateCmd.Parameters.AddWithValue("@Username", username);
                     updateCmd.ExecuteNonQuery();
 
@@ -83,9 +111,7 @@ namespace School_Automation
                         "Success", MessageBoxButton.OK,
                         MessageBoxImage.Information);
 
-                    LandingPage landing = new LandingPage();
-                    landing.Show();
-                    this.Close();
+                    NavigateBack();
                 }
             }
             catch (Exception ex)
@@ -97,9 +123,105 @@ namespace School_Automation
 
         private void btnBack_Click(object sender, RoutedEventArgs e)
         {
-            LandingPage landing = new LandingPage();
-            landing.Show();
+            NavigateBack();
+        }
+
+        private void NavigateBack()
+        {
+            switch (_callerRole)
+            {
+                case "Student":
+                    new StudentLogin().Show();
+                    break;
+                case "Teacher":
+                    new TeacherLogin().Show();
+                    break;
+                case "Admin":
+                    new AdminLogin().Show();
+                    break;
+                default:
+                    new LandingPage().Show();
+                    break;
+            }
             this.Close();
+        }
+        private void txtConfirmPassword_KeyDown(object sender,
+    System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+                btnUpdate_Click(sender, new RoutedEventArgs());
+        }
+        private bool _oldPasswordVisible = false;
+        private bool _newPasswordVisible = false;
+        private bool _confirmPasswordVisible = false;
+
+        // ─── Show/Hide Old Password ───────────────────────────────────────
+        private void btnShowOldPassword_Click(object sender, RoutedEventArgs e)
+        {
+            _oldPasswordVisible = !_oldPasswordVisible;
+            if (_oldPasswordVisible)
+            {
+                txtOldPasswordVisible.Text = txtOldPassword.Password;
+                txtOldPassword.Visibility = Visibility.Collapsed;
+                txtOldPasswordVisible.Visibility = Visibility.Visible;
+                btnShowOldPassword.Content = "🙈";
+                txtOldPasswordVisible.Focus();
+                txtOldPasswordVisible.CaretIndex = txtOldPasswordVisible.Text.Length;
+            }
+            else
+            {
+                txtOldPassword.Password = txtOldPasswordVisible.Text;
+                txtOldPasswordVisible.Visibility = Visibility.Collapsed;
+                txtOldPassword.Visibility = Visibility.Visible;
+                btnShowOldPassword.Content = "👁️";
+                txtOldPassword.Focus();
+            }
+        }
+
+        // ─── Show/Hide New Password ───────────────────────────────────────
+        private void btnShowNewPassword_Click(object sender, RoutedEventArgs e)
+        {
+            _newPasswordVisible = !_newPasswordVisible;
+            if (_newPasswordVisible)
+            {
+                txtNewPasswordVisible.Text = txtNewPassword.Password;
+                txtNewPassword.Visibility = Visibility.Collapsed;
+                txtNewPasswordVisible.Visibility = Visibility.Visible;
+                btnShowNewPassword.Content = "🙈";
+                txtNewPasswordVisible.Focus();
+                txtNewPasswordVisible.CaretIndex = txtNewPasswordVisible.Text.Length;
+            }
+            else
+            {
+                txtNewPassword.Password = txtNewPasswordVisible.Text;
+                txtNewPasswordVisible.Visibility = Visibility.Collapsed;
+                txtNewPassword.Visibility = Visibility.Visible;
+                btnShowNewPassword.Content = "👁️";
+                txtNewPassword.Focus();
+            }
+        }
+
+        // ─── Show/Hide Confirm Password ───────────────────────────────────
+        private void btnShowConfirmPassword_Click(object sender, RoutedEventArgs e)
+        {
+            _confirmPasswordVisible = !_confirmPasswordVisible;
+            if (_confirmPasswordVisible)
+            {
+                txtConfirmPasswordVisible.Text = txtConfirmPassword.Password;
+                txtConfirmPassword.Visibility = Visibility.Collapsed;
+                txtConfirmPasswordVisible.Visibility = Visibility.Visible;
+                btnShowConfirmPassword.Content = "🙈";
+                txtConfirmPasswordVisible.Focus();
+                txtConfirmPasswordVisible.CaretIndex = txtConfirmPasswordVisible.Text.Length;
+            }
+            else
+            {
+                txtConfirmPassword.Password = txtConfirmPasswordVisible.Text;
+                txtConfirmPasswordVisible.Visibility = Visibility.Collapsed;
+                txtConfirmPassword.Visibility = Visibility.Visible;
+                btnShowConfirmPassword.Content = "👁️";
+                txtConfirmPassword.Focus();
+            }
         }
     }
 }

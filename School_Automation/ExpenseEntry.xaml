@@ -4,7 +4,7 @@
         Title="School Expenses" Height="540" Width="640"
         MinHeight="470" MinWidth="500"
         WindowStartupLocation="CenterScreen" ResizeMode="CanResize">
-    <Border Background="#F0EFF8" Padding="16">
+    <Border Background="#F0EFF8" Padding="16" Margin="0,0,-51,-131">
         <Border Background="White" CornerRadius="10" BorderBrush="#E0DEEB" BorderThickness="1">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
             <StackPanel Margin="20">

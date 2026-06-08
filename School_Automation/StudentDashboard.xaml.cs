@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using System.Windows;
 using System.Windows.Controls;
@@ -6,18 +6,51 @@ using Microsoft.Data.SqlClient;
 
 namespace School_Automation
 {
-    public partial class StudentDashboard : Window
+    public partial class StudentDashboard : Page
     {
         private readonly int _studentID;
         private int _enrollmentID;
         private int _classID;
 
-        public StudentDashboard(int studentID)
+        public StudentDashboard(int studentID = 0, string initialView = "Home")
         {
             InitializeComponent();
-            _studentID = studentID;
+            _studentID = studentID == 0 ? 1 : studentID; // Fallback
             LoadStudentInfo();
-            LoadHome();
+            
+            switch (initialView)
+            {
+                case "Results":
+                    HideAllPanels();
+                    pnlResults.Visibility = Visibility.Visible;
+                    cmbResultSpell.SelectedIndex = 0;
+                    LoadResults("First Spell");
+                    break;
+                case "Attendance":
+                    HideAllPanels();
+                    pnlAttendance.Visibility = Visibility.Visible;
+                    LoadAttendance();
+                    break;
+                case "Fee":
+                    HideAllPanels();
+                    pnlFee.Visibility = Visibility.Visible;
+                    LoadFee();
+                    break;
+                case "LessonPlan":
+                    HideAllPanels();
+                    pnlLessonPlan.Visibility = Visibility.Visible;
+                    DatabaseHelper.FillSubjectsForClass(cmbLessonSubject, _classID);
+                    LoadLessonPlan();
+                    break;
+                case "Notices":
+                    HideAllPanels();
+                    pnlNotices.Visibility = Visibility.Visible;
+                    LoadNotices();
+                    break;
+                default:
+                    LoadHome();
+                    break;
+            }
         }
 
         // ─── Hide All Panels ──────────────────────────────────────────────
@@ -68,8 +101,8 @@ namespace School_Automation
                     _classID = Convert.ToInt32(reader["ClassID"]);
 
                     // Sidebar
-                    txtSidebarName.Text = name;
-                    txtSidebarClass.Text = className;
+                    // Sidebar elements removed
+
 
                     // Home
                     txtWelcome.Text = $"Welcome, {name}!";
@@ -310,47 +343,6 @@ namespace School_Automation
             }
         }
 
-        // ─── Sidebar Navigation ───────────────────────────────────────────
-        private void btnNavHome_Click(object sender, RoutedEventArgs e)
-            => LoadHome();
-
-        private void btnNavResults_Click(object sender, RoutedEventArgs e)
-        {
-            HideAllPanels();
-            pnlResults.Visibility = Visibility.Visible;
-            cmbResultSpell.SelectedIndex = 0;
-            LoadResults("First Spell");
-        }
-
-        private void btnNavAttendance_Click(object sender, RoutedEventArgs e)
-        {
-            HideAllPanels();
-            pnlAttendance.Visibility = Visibility.Visible;
-            LoadAttendance();
-        }
-
-        private void btnNavFee_Click(object sender, RoutedEventArgs e)
-        {
-            HideAllPanels();
-            pnlFee.Visibility = Visibility.Visible;
-            LoadFee();
-        }
-
-        private void btnNavLessonPlan_Click(object sender, RoutedEventArgs e)
-        {
-            HideAllPanels();
-            pnlLessonPlan.Visibility = Visibility.Visible;
-            DatabaseHelper.FillSubjectsForClass(cmbLessonSubject, _classID);
-            LoadLessonPlan();
-        }
-
-        private void btnNavNotices_Click(object sender, RoutedEventArgs e)
-        {
-            HideAllPanels();
-            pnlNotices.Visibility = Visibility.Visible;
-            LoadNotices();
-        }
-
         // ─── Filter Events ────────────────────────────────────────────────
         private void cmbResultSpell_SelectionChanged(object sender,
             SelectionChangedEventArgs e)
@@ -379,12 +371,6 @@ namespace School_Automation
             LoadLessonPlan(month, subjectID);
         }
 
-        // ─── Logout ───────────────────────────────────────────────────────
-        private void btnLogout_Click(object sender, RoutedEventArgs e)
-        {
-            LandingPage landing = new LandingPage();
-            landing.Show();
-            this.Close();
-        }
+        // Note: Sidebar navigation handlers were removed as navigation is handled by MainShell
     }
 }

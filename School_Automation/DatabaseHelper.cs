@@ -7,8 +7,7 @@ namespace School_Automation
 {
     public static class DatabaseHelper
     {
-        public const string ConnectionString =
-            @"Server=LAPTOP-8NP4ITT7;Database=School_Automation;Integrated Security=True;TrustServerCertificate=True;";
+        public static string ConnectionString => AppSettings.Instance.ConnectionString;
 
         public static int CurrentAdminUserId { get; set; }
 
@@ -17,6 +16,13 @@ namespace School_Automation
             var con = new SqlConnection(ConnectionString);
             con.Open();
             return con;
+        }
+
+        public static void ExecuteSql(string sql)
+        {
+            using SqlConnection con = OpenConnection();
+            using SqlCommand cmd = new SqlCommand(sql, con);
+            cmd.ExecuteNonQuery();
         }
 
         public static int GetActiveYearID()

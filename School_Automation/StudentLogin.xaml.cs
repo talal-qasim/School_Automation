@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System;
 using System.Drawing;
 using System.Windows;
@@ -19,7 +19,9 @@ namespace School_Automation
         private void btnLogin_Click(object sender, RoutedEventArgs e)
         {
             string username = txtUsername.Text.Trim();
-            string password = txtPassword.Password.Trim();
+            string password = _passwordVisible
+                        ? txtPasswordVisible.Text.Trim()
+                        : txtPassword.Password.Trim();
 
             if (string.IsNullOrWhiteSpace(username) ||
                 string.IsNullOrWhiteSpace(password))
@@ -47,7 +49,7 @@ namespace School_Automation
                     cmd.Parameters.AddWithValue("@Username", username);
 
                     string storedHash = string.Empty;
-                    int studentID = 0;
+                    int userID = 0;
                     bool userFound = false;
 
                     using (SqlDataReader reader = cmd.ExecuteReader())
@@ -55,7 +57,7 @@ namespace School_Automation
                         if (reader.Read())
                         {
                             storedHash = reader["PasswordHash"].ToString();
-                            studentID = Convert.ToInt32(reader["ReferenceID"]);
+                            userID = Convert.ToInt32(reader["UserID"]);
                             userFound = true;
                         }
                     }
@@ -77,7 +79,7 @@ namespace School_Automation
                             "Login successful!\nStudent Dashboard coming in next step.",
                             "Welcome", MessageBoxButton.OK,
                             MessageBoxImage.Information);
-                        StudentDashboard dashboard = new StudentDashboard(studentID);
+                        MainShell dashboard = new MainShell(userID, "Student");
                         dashboard.Show();
                         this.Close();
                     }
@@ -102,6 +104,46 @@ namespace School_Automation
             LandingPage landing = new LandingPage();
             landing.Show();
             this.Close();
+        }
+        private void txtPassword_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+                btnLogin_Click(sender, e);
+        }
+        private void btnChangePassword_Click(object sender, RoutedEventArgs e)
+        {
+            ChangePassword cp = new ChangePassword("Student");
+            cp.Show();
+            this.Close();
+        }
+        private void txtConfirmPassword_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+                btnLogin_Click(sender, e);
+        }
+        private bool _passwordVisible = false;
+
+        private void btnShowPassword_Click(object sender, RoutedEventArgs e)
+        {
+            _passwordVisible = !_passwordVisible;
+
+            if (_passwordVisible)
+            {
+                txtPasswordVisible.Text = txtPassword.Password;
+                txtPassword.Visibility = Visibility.Collapsed;
+                txtPasswordVisible.Visibility = Visibility.Visible;
+                btnShowPassword.Content = "🙈";
+                txtPasswordVisible.Focus();
+                txtPasswordVisible.CaretIndex = txtPasswordVisible.Text.Length;
+            }
+            else
+            {
+                txtPassword.Password = txtPasswordVisible.Text;
+                txtPasswordVisible.Visibility = Visibility.Collapsed;
+                txtPassword.Visibility = Visibility.Visible;
+                btnShowPassword.Content = "👁️";
+                txtPassword.Focus();
+            }
         }
     }
 }

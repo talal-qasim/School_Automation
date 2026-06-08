@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 using Microsoft.Data.SqlClient;
 
@@ -14,7 +14,9 @@ namespace School_Automation
         private void btnLogin_Click(object sender, RoutedEventArgs e)
         {
             string username = txtUsername.Text.Trim();
-            string password = txtPassword.Password.Trim();
+            string password = _passwordVisible
+                        ? txtPasswordVisible.Text.Trim()
+                        : txtPassword.Password.Trim();
 
             if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             {
@@ -65,9 +67,9 @@ namespace School_Automation
 
                 DatabaseHelper.CurrentAdminUserId = userID;
 
-                AdminDashboard dashboard = new AdminDashboard();
+                MainShell dashboard = new MainShell(userID, "Admin");
                 dashboard.Show();
-                Close();
+                this.Close();
             }
             catch (Exception ex)
             {
@@ -81,6 +83,46 @@ namespace School_Automation
             LandingPage landing = new LandingPage();
             landing.Show();
             Close();
+        }
+        private void txtPassword_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+                btnLogin_Click(sender, e);
+        }
+        private void btnChangePassword_Click(object sender, RoutedEventArgs e)
+        {
+            ChangePassword cp = new ChangePassword("Admin");
+            cp.Show();
+            this.Close();
+        }
+        private void txtConfirmPassword_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+                btnLogin_Click(sender, e);
+        }
+        private bool _passwordVisible = false;
+
+        private void btnShowPassword_Click(object sender, RoutedEventArgs e)
+        {
+            _passwordVisible = !_passwordVisible;
+
+            if (_passwordVisible)
+            {
+                txtPasswordVisible.Text = txtPassword.Password;
+                txtPassword.Visibility = Visibility.Collapsed;
+                txtPasswordVisible.Visibility = Visibility.Visible;
+                btnShowPassword.Content = "🙈";
+                txtPasswordVisible.Focus();
+                txtPasswordVisible.CaretIndex = txtPasswordVisible.Text.Length;
+            }
+            else
+            {
+                txtPassword.Password = txtPasswordVisible.Text;
+                txtPasswordVisible.Visibility = Visibility.Collapsed;
+                txtPassword.Visibility = Visibility.Visible;
+                btnShowPassword.Content = "👁️";
+                txtPassword.Focus();
+            }
         }
     }
 }

@@ -5,44 +5,31 @@ Real-world code examples extracted directly from the School Automation codebase 
 ---
 
 ## 🎴 1. Card Component Pattern
-WPF cards are built using a nested `Border` layout to produce rounded card grids with drop shadows or specific border boundaries.
-*(Source: `LandingPage.xaml` lines 9-12)*
+WPF cards are built using `materialDesign:Card` to produce rounded card grids with native Material Design drop shadows and elevations.
+*(Source: `LandingPage.xaml`)*
 ```xml
-<Border Background="#F0EFF8" Padding="20">
-    <Border Background="White" CornerRadius="10"
-            BorderBrush="#E0DEEB" BorderThickness="1">
-        <StackPanel>
-            <!-- Content goes here -->
-        </StackPanel>
-    </Border>
-</Border>
+<materialDesign:Card Margin="30,50,30,30" UniformCornerRadius="12" materialDesign:ElevationAssist.Elevation="Dp3">
+    <StackPanel>
+        <!-- Content goes here -->
+    </StackPanel>
+</materialDesign:Card>
 ```
 
 ---
 
 ## 🖱️ 2. Accent Button Pattern
-Buttons are enclosed inside a stylized `Border` to control border radius, border brushes, and alignment parameters.
-*(Source: `LandingPage.xaml` lines 56-74)*
+Buttons are styled using `MaterialDesignOutlinedButton` or `MaterialDesignRaisedButton` with integrated ripple effects, rounded corners, and PackIcons.
+*(Source: `LandingPage.xaml`)*
 ```xml
-<Border Background="#F7F6FF" CornerRadius="8"
-        BorderBrush="#D6D3F5" BorderThickness="1"
-        Margin="0,0,0,16" Cursor="Hand">
-    <Button x:Name="btnTeacher"
-            Background="Transparent" BorderThickness="0"
-            Height="70" Click="btnTeacher_Click">
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="16,0">
-            <TextBlock Text="👨‍🏫" FontSize="28" VerticalAlignment="Center"/>
-            <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="Register as Teacher"
-                           FontSize="15" FontWeight="SemiBold"
-                           Foreground="#3C3489"/>
-                <TextBlock Text="Submit your details for school enrollment"
-                           FontSize="11" Foreground="#888"
-                           Margin="0,3,0,0"/>
-            </StackPanel>
+<Button x:Name="btnTeacher" Style="{StaticResource MaterialDesignOutlinedButton}" Height="64" Margin="0,0,0,16" Click="btnTeacher_Click" materialDesign:ButtonAssist.CornerRadius="8">
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Width="280">
+        <materialDesign:PackIcon Kind="Teach" Width="30" Height="30" VerticalAlignment="Center" Margin="10,0,20,0"/>
+        <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Login as Teacher" FontSize="15" FontWeight="SemiBold"/>
+            <TextBlock Text="Manage attendance and results" FontSize="11" Opacity="0.7"/>
         </StackPanel>
-    </Button>
-</Border>
+    </StackPanel>
+</Button>
 ```
 
 ---

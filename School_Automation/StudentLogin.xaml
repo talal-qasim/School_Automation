@@ -1,65 +1,97 @@
-﻿<Window x:Class="School_Automation.StudentLogin"
+<Window x:Class="School_Automation.StudentLogin"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        TextElement.Foreground="{DynamicResource MaterialDesignBody}"
+        TextElement.FontWeight="Regular"
+        TextElement.FontSize="13"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="Auto"
+        Background="White"
+        FontFamily="{DynamicResource MaterialDesignFont}"
         Title="Student Login"
-        Height="487" Width="440"
+        Height="540" Width="900"
+        MinHeight="420" MinWidth="800"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize">
+        ResizeMode="CanResize">
 
-    <Border Background="#F0EFF8" Padding="20">
-        <Border Background="White" CornerRadius="10"
-                BorderBrush="#E0DEEB" BorderThickness="1">
-            <StackPanel>
+    <materialDesign:TransitioningContent OpeningEffect="{materialDesign:TransitionEffect FadeIn, Duration=0:0:0.4}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="4*"/>
+                <ColumnDefinition Width="6*"/>
+            </Grid.ColumnDefinitions>
 
-                <!-- Header -->
-                <Border Background="#3C3489" CornerRadius="10,10,0,0"
-                        Padding="24,24">
-                    <StackPanel HorizontalAlignment="Center">
-                        <TextBlock Text="👨‍🎓" FontSize="32"
-                                   HorizontalAlignment="Center"/>
-                        <TextBlock Text="Student Login"
-                                   FontSize="18" FontWeight="Bold"
-                                   Foreground="#EEEDFE"
-                                   HorizontalAlignment="Center"
-                                   Margin="0,8,0,0"/>
-                        <TextBlock Text="Enter your credentials to continue"
-                                   FontSize="12" Foreground="#AFA9EC"
-                                   HorizontalAlignment="Center"
-                                   Margin="0,4,0,0"/>
-                    </StackPanel>
-                </Border>
-
-                <!-- Fields -->
-                <StackPanel Margin="36,28,36,0">
-
-                    <TextBlock Text="Username" FontSize="12"
-                               Foreground="#555" Margin="0,0,0,5"/>
-                    <TextBox x:Name="txtUsername" Height="38"
-                             Padding="10,0"
-                             VerticalContentAlignment="Center"
-                             Margin="0,0,0,16"/>
-
-                    <TextBlock Text="Password" FontSize="12"
-                               Foreground="#555" Margin="0,0,0,5"/>
-                    <PasswordBox x:Name="txtPassword" Height="38"
-                                 Padding="10,0"
-                                 VerticalContentAlignment="Center"
-                                 Margin="0,0,0,24"/>
-
-                    <Button x:Name="btnLogin" Content="Login"
-                            Height="42" Background="#3C3489"
-                            Foreground="White" BorderThickness="0"
-                            FontSize="14" FontWeight="Medium"
-                            Click="btnLogin_Click"/>
-
-                    <Button x:Name="btnBack" Content="← Back"
-                            Height="36" Background="Transparent"
-                            Foreground="#3C3489" BorderThickness="0"
-                            FontSize="12" Margin="0,10,0,0"
-                            Click="btnBack_Click"/>
+            <!-- Left Panel -->
+            <Border Grid.Column="0" Background="#3C3489">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="30">
+                    <materialDesign:PackIcon Kind="HumanGreeting" Width="100" Height="100" Foreground="White" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Student Portal" FontSize="26" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" Margin="0,20,0,0"/>
+                    <TextBlock Text="Access your academics" FontSize="14" Foreground="#EEEDFE" HorizontalAlignment="Center" Margin="0,10,0,0" Opacity="0.8"/>
                 </StackPanel>
+            </Border>
 
-            </StackPanel>
-        </Border>
-    </Border>
+            <!-- Right Panel -->
+            <Grid Grid.Column="1" Background="White">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="80,0,80,0">
+                    
+                    <TextBlock Text="Welcome Back, Student" FontSize="28" FontWeight="Bold" Foreground="#333333" Margin="0,0,0,5"/>
+                    <TextBlock Text="Please enter your credentials to log in." FontSize="14" Foreground="#777777" Margin="0,0,0,40"/>
+
+                    <TextBox x:Name="txtUsername" 
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             materialDesign:HintAssist.Hint="Username"
+                             Height="54" FontSize="15" Margin="0,0,0,20"/>
+
+                    <Grid Margin="0,0,0,30">
+                        <PasswordBox x:Name="txtPassword"
+                                     Style="{StaticResource MaterialDesignOutlinedPasswordBox}"
+                                     materialDesign:HintAssist.Hint="Password"
+                                     Height="54" FontSize="15"
+                                     PreviewKeyDown="txtPassword_KeyDown"/>
+                        <TextBox x:Name="txtPasswordVisible"
+                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                 materialDesign:HintAssist.Hint="Password"
+                                 Height="54" FontSize="15"
+                                 Visibility="Collapsed"
+                                 PreviewKeyDown="txtPassword_KeyDown"/>
+                        
+                        <Button x:Name="btnShowPassword"
+                                Style="{StaticResource MaterialDesignIconButton}"
+                                Content="{materialDesign:PackIcon EyeOutline}"
+                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
+                                Foreground="#888888" Width="36" Height="36"
+                                Click="btnShowPassword_Click"/>
+                    </Grid>
+
+                    <Button x:Name="btnLogin" 
+                            Style="{StaticResource MaterialDesignRaisedButton}"
+                            Content="LOGIN TO DASHBOARD"
+                            Height="54" Background="#3C3489" Foreground="White" BorderThickness="0"
+                            FontSize="15" FontWeight="Normal" materialDesign:ButtonAssist.CornerRadius="6"
+                            Click="btnLogin_Click" Margin="0,0,0,16"/>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <Button x:Name="btnBack" Grid.Column="0"
+                                Style="{StaticResource MaterialDesignFlatButton}"
+                                Content="← BACK TO HOME"
+                                Foreground="#3C3489" HorizontalAlignment="Left"
+                                Click="btnBack_Click"/>
+
+                        <Button x:Name="btnChangePassword" Grid.Column="1"
+                                Style="{StaticResource MaterialDesignFlatButton}"
+                                Content="CHANGE PASSWORD"
+                                Foreground="#888888" HorizontalAlignment="Right"
+                                Click="btnChangePassword_Click"/>
+                    </Grid>
+
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </materialDesign:TransitioningContent>
 </Window>
