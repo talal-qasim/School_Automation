@@ -2,6 +2,8 @@
 
 Screen registry and status. **Schema, columns, and migration order:** see [.agents/rules/03-database-architecture.md](../.agents/rules/03-database-architecture.md) and [.agents/rules/04-implementation-plan.md](../.agents/rules/04-implementation-plan.md).
 
+**Phase 2 status: COMPLETE** (desktop + API + Blazor hosts). See `IMPLEMENTATION_PLAN.md` progress log.
+
 ---
 
 ## Features
@@ -13,90 +15,111 @@ Screen registry and status. **Schema, columns, and migration order:** see [.agen
 - **Status:** `Complete`
 
 ### 2. Student Admission Registration
-- **Files:** `MainWindow.xaml`, `MainWindow.xaml.cs`
-- **Description:** Student biographical form, class selection, photo upload, pending approval.
-- **Database:** `ClassTable` (read), `StudentTable` (identity insert), `EnrollmentTable` (active-year class placement, `Status='Pending'`)
+- **Files:** `StudentRegistrationPage.xaml`, `StudentRegistrationPage.xaml.cs`
+- **Description:** Student biographical form, class selection, photo upload, pending approval. Section/roll/registration-number assigned at approval.
+- **Database:** `ClassTable`, `StudentTable`, `EnrollmentTable`
 - **Status:** `Complete`
 
 ### 3. Teacher Enrollment Registration
-- **Files:** `TeacherForm.xaml`, `TeacherForm.xaml.cs` (`TeacherRegistration`)
+- **Files:** `TeacherRegistrationPage.xaml`, `TeacherRegistrationPage.xaml.cs`
 - **Description:** Teacher application with CV upload, pending approval.
-- **Database:** `TeacherTable` (insert with `CVPath`, `Email`, `Status='Pending'`)
+- **Database:** `TeacherTable`
 - **Status:** `Complete`
 
 ### 4. Administrative Security Portal
 - **Files:** `AdminLogin.xaml`, `AdminLogin.xaml.cs`
-- **Description:** Admin login against `UserTable`.
-- **Database:** `UserTable` (`Role = 'Admin'`)
-- **Security:** BCrypt verify with legacy plaintext fallback and re-hash on successful login.
 - **Status:** `Complete`
 
 ### 5. Admin Control Dashboard
 - **Files:** `AdminDashboard.xaml`, `AdminDashboard.xaml.cs`
-- **Description:** Metrics, student/teacher grids, approve/reject, credential email, navigation to sub-modules.
-- **Database:** `StudentTable`, `EnrollmentTable`, `TeacherTable`, `ClassTable`, `UserTable` (BCrypt account insert on approve)
+- **Description:** Metrics, approve/reject, fee management, results review, salary, revenue (net of expenses).
+- **Phase 2:** registration numbers, section incharge, fee PDFs, assessment filters, salary increments.
 - **Status:** `Complete`
 
 ### 6. Academic Year Management
 - **Files:** `AcademicYear.xaml`, `AcademicYear.xaml.cs`
-- **Description:** Add years, set one active year for assignments and enrollments.
-- **Database:** `AcademicYearTable` (`YearID`, `YearName`, `StartDate`, `EndDate`, `IsActive`)
 - **Status:** `Complete`
 
 ### 7. Teacher Assignment
 - **Files:** `TeacherAssignment.xaml`, `TeacherAssignment.xaml.cs`
-- **Description:** Assign teacher to class + subject for active academic year.
-- **Database:** `TeacherAssignmentTable` (`YearID` FK), `TeacherTable`, `ClassTable`, `SubjectTable`, `AcademicYearTable`
 - **Status:** `Complete`
 
-### 8. Dynamic Exam Timetable Editor
-- **Files:** `ExamSchedule.xaml`, `ExamSchedule.xaml.cs`
-- **Description:** Build exam schedule grid, save to DB, export PDF.
-- **Database:** `ClassTable`, `SubjectTable`, `ExamScheduleTable` (bulk insert with active `AcademicYearID`)
+### 8–9. Exam Timetable + PDF
+- **Files:** `ExamSchedule.*`, `ExamSchedulePdfGenerator.*`
 - **Status:** `Complete`
 
-### 9. Watermarked PDF Schedule Generator
-- **Files:** `ExamSchedulePdfGenerator.xaml.cs`
-- **Description:** PDFsharp A4 export with logo watermark.
-- **Database:** None (in-memory rows from `ExamSchedule`)
+### 9b. Classes & Sections Management
+- **Files:** `ClassSectionManagement.xaml`, `ClassSectionManagement.xaml.cs`
 - **Status:** `Complete`
-
----
 
 ### 10. Attendance Marking
-- **Files:** `AttendanceMarking.xaml`, `AttendanceMarking.xaml.cs`
-- **Database:** `AttendanceTable`, `EnrollmentTable` (MERGE by date)
+- **Files:** `TeacherDashboard.xaml(.cs)` (incharge), `AttendanceMarking.xaml(.cs)` (admin fallback)
+- **Description:** Section-scoped roster via `SectionTable.InchargeTeacherID`; admin can pick class+section when no incharge.
+- **Database:** `AttendanceTable`, `AttendanceEditLog`, `EnrollmentTable`, `SectionTable`
 - **Status:** `Complete`
 
 ### 11. Results Entry & Approval
-- **Files:** `ResultsEntry.xaml`, `ResultsEntry.xaml.cs`
-- **Database:** `ResultTable` (enter Pending, admin approves)
+- **Files:** `TeacherDashboard.xaml(.cs)`, `AdminDashboard` Results panel
+- **Description:** Assessment types: First Spell, Final Spell, Monthly Test (+ month). Two-step approval.
+- **Database:** `ResultTable`, `ResultRemarks`
 - **Status:** `Complete`
 
-### 12. Fee Collection
-- **Files:** `FeeCollection.xaml`, `FeeCollection.xaml.cs`
-- **Database:** `FeePaymentTable`, `EnrollmentTable`
+### 12. Fee Management
+- **Files:** `AdminDashboard`, `FeeHelper.cs`, `FeePdfGenerator.cs`, `StudentDashboard.xaml.cs`
+- **Description:** `FeeLedgerTable` + partial payments; voucher/receipt PDFs; auto late-fine; net revenue.
 - **Status:** `Complete`
 
 ### 13. Teacher Salary
-- **Files:** `SalaryPayment.xaml`, `SalaryPayment.xaml.cs`
-- **Database:** `SalaryTable`
+- **Files:** `AdminDashboard` Salary panel, `SalarySlipPdfGenerator.cs`
 - **Status:** `Complete`
 
 ### 14. School Expenses
 - **Files:** `ExpenseEntry.xaml`, `ExpenseEntry.xaml.cs`
-- **Database:** `ExpenseTable`
 - **Status:** `Complete`
 
 ### 15. Student Promotion
 - **Files:** `StudentPromotion.xaml`, `StudentPromotion.xaml.cs`
-- **Database:** `PromotionTable`, `EnrollmentTable` (records promotion, then moves the active enrollment to the next class)
-- **Prerequisite:** Run `scripts/SetClassPromotionChain.sql` for `ClassTable.NextClassID`
+- **Description:** Bulk next-year promotion; deselect held-back/struck-off; correct fee structure per path.
 - **Status:** `Complete`
 
-## Deferred
+### 16. Notice Management (Admin)
+- **Files:** `NoticeManagement.xaml`, `NoticeManagement.xaml.cs`
+- **Description:** Post All / Class / Section notices.
+- **Status:** `Complete`
 
-| Feature | Notes |
-|---------|--------|
-| Quiz / leads | Phase 3 public product — tables not created |
-| React API portal | Phase 2+ per Rule 04 |
+---
+
+## API (`School_Automation.Api`)
+
+| Controller | Endpoints | Status |
+|---|---|---|
+| `AuthController` | JWT login (BCrypt) | Complete |
+| `DashboardController` | student-stats, teacher-stats | Complete |
+| `FeeController` | ledger, payments, defaulters | Complete |
+| `ResultsController` | student results, teacher grading | Complete |
+| `NoticeController` | scoped notices | Complete |
+| `AttendanceController` | student-attendance, section-roster, mark | Complete |
+| `LessonPlanController` | student-lessons (section-filtered), teacher-lessons | Complete |
+
+EF models re-scaffolded from live DB (`SectionTable`, `FeeLedgerTable`, `AssessmentType`, etc.).
+
+---
+
+## Unified Frontend (Phase L)
+
+| Project | Role | Status |
+|---|---|---|
+| `School_Automation.Shared` | Login, StudentPortal, TeacherPortal, `SchoolApiClient` | Complete |
+| `School_Automation.WebApp` | Blazor Web App host (Server interactivity) | Complete |
+| `School_Automation.Mobile` | MAUI Blazor Hybrid host | Complete |
+
+**Run:** start API (`dotnet run` in `School_Automation.Api`, port 5159), then WebApp or Mobile. Login uses same credentials as WPF (`UserTable`).
+
+---
+
+## Optional future enhancements
+
+- Printable credentials slip at student/teacher approval (email skipped by decision).
+- Teacher salary proration by attendance (needs `TeacherAttendanceTable`).
+- Full admin features in Blazor (currently WPF-only; web/mobile are student/teacher portals).
+- Lesson-plan template-fill PDF (attachment→PDF system kept for now).

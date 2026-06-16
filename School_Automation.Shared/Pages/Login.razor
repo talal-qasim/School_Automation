@@ -1,0 +1,32 @@
+@page "/login"
+@inject SchoolApiClient Api
+@inject NavigationManager Nav
+
+<h3>QAS School — Sign In</h3>
+
+<div class="login-form">
+    <input @bind="username" placeholder="Username (registration no / teacher id)" class="form-control mb-2"/>
+    <input @bind="password" type="password" placeholder="Password" class="form-control mb-2"/>
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <p class="text-danger">@error</p>
+    }
+    <button class="btn btn-primary" @onclick="DoLogin" disabled="@busy">@(busy ? "Signing in…" : "Sign In")</button>
+</div>
+
+@code {
+    string username = "";
+    string password = "";
+    string? error;
+    bool busy;
+
+    async Task DoLogin()
+    {
+        busy = true;
+        error = null;
+        var (ok, role, _, err) = await Api.LoginAsync(username.Trim(), password);
+        busy = false;
+        if (!ok) { error = err ?? "Login failed"; return; }
+        Nav.NavigateTo(role == "Student" ? "/student" : role == "Teacher" ? "/teacher" : "/portal");
+    }
+}

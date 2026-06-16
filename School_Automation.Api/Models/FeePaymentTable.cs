@@ -21,7 +21,11 @@ public partial class FeePaymentTable
 
     public int CollectedByAdminId { get; set; }
 
+    public int? LedgerId { get; set; }
+
     public virtual UserTable CollectedByAdmin { get; set; } = null!;
 
     public virtual EnrollmentTable Enrollment { get; set; } = null!;
+
+    public virtual FeeLedgerTable? Ledger { get; set; }
 }

@@ -27,6 +27,20 @@ public partial class ResultTable
 
     public DateTime CreatedOn { get; set; }
 
+    public int? InchargeApprovedBy { get; set; }
+
+    public DateTime? InchargeApprovedOn { get; set; }
+
+    public int? AdminApprovedBy { get; set; }
+
+    public DateTime? AdminApprovedOn { get; set; }
+
+    public string AssessmentType { get; set; } = null!;
+
+    public string? MonthName { get; set; }
+
+    public string? ReturnReason { get; set; }
+
     public virtual UserTable? ApprovedByAdmin { get; set; }
 
     public virtual EnrollmentTable Enrollment { get; set; } = null!;

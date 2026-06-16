@@ -8,8 +8,11 @@
       TextOptions.TextFormattingMode="Ideal"
       TextOptions.TextRenderingMode="Auto"
       FontFamily="{DynamicResource MaterialDesignFont}"
-      Title="Admin Dashboard"
       Background="{StaticResource AppBackgroundColor}">
+
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Page.Resources>
 
     <materialDesign:TransitioningContent OpeningEffect="{materialDesign:TransitionEffect FadeIn, Duration=0:0:0.4}">
         <Border Background="{StaticResource AppPanelColor}" CornerRadius="10"
@@ -144,13 +147,14 @@
                                        FontSize="18" FontWeight="Bold"
                                        Foreground="#3C3489"
                                        VerticalAlignment="Center"/>
-                            <Button x:Name="btnRegisterNewStudent"
-                                    Grid.Column="1"
-                                    Content="➕ Register New Student"
-                                    Height="36" Padding="16,0"
-                                    Background="#3C3489" Foreground="White"
-                                    BorderThickness="0"
-                                    Click="btnRegisterNewStudent_Click"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button x:Name="btnRegisterNewStudent"
+                                        Content="➕  Register New Student"
+                                        Height="36" Padding="16,0"
+                                        Background="#3C3489" Foreground="White"
+                                        BorderThickness="0"
+                                        Click="btnRegisterNewStudent_Click"/>
+                            </StackPanel>
                         </Grid>
 
                         <!-- Search and Filter -->
@@ -201,33 +205,66 @@
                                     Binding="{Binding Email}" Width="160"/>
                                 <DataGridTextColumn Header="Status"
                                     Binding="{Binding Status}" Width="80"/>
+                                <DataGridTextColumn Header="Incharge Class" Binding="{Binding InchargeClass}" Width="110"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
                         <!-- Action Buttons -->
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0,12,0,0">
-                            <Button Content="👁 View Photo"
-                                    Width="110" Height="36"
-                                    Background="#F7F6FF"
-                                    Foreground="#3C3489"
-                                    BorderBrush="#D6D3F5"
-                                    BorderThickness="1"
-                                    Margin="0,0,10,0"
-                                    Click="btnViewPhoto_Click"/>
-                            <Button Content="✔ Approve"
-                                    Width="100" Height="36"
-                                    Background="#22C55E"
-                                    Foreground="White"
-                                    BorderThickness="0"
-                                    Margin="0,0,10,0"
-                                    Click="btnApproveStudent_Click"/>
-                            <Button Content="✘ Reject"
-                                    Width="100" Height="36"
-                                    Background="#EF4444"
-                                    Foreground="White"
-                                    BorderThickness="0"
-                                    Click="btnRejectStudent_Click"/>
+                        <StackPanel Margin="0,12,0,0">
+                            <!-- Concession Controls -->
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="Concession:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ComboBox x:Name="cmbConcessionType" Width="100" Margin="0,0,15,0">
+                                    <ComboBoxItem Content="None" IsSelected="True"/>
+                                    <ComboBoxItem Content="Percentage"/>
+                                    <ComboBoxItem Content="Fixed"/>
+                                    <ComboBoxItem Content="Full"/>
+                                </ComboBox>
+                                
+                                <TextBlock Text="Apply To:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ComboBox x:Name="cmbConcessionOn" Width="100" Margin="0,0,15,0">
+                                    <ComboBoxItem Content="Both" IsSelected="True"/>
+                                    <ComboBoxItem Content="Monthly"/>
+                                    <ComboBoxItem Content="Admission"/>
+                                </ComboBox>
+
+                                <TextBlock Text="Value:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBox x:Name="txtConcessionValue" Width="80" Text="0" Margin="0,0,20,0"/>
+                            </StackPanel>
+
+                            <!-- Section (required to approve) -->
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="Section:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ComboBox x:Name="cmbApproveSection" Width="140" Margin="0,0,10,0"
+                                          DisplayMemberPath="SectionName" SelectedValuePath="SectionID"/>
+                                <TextBlock Text="(select the student's section before approving)"
+                                           VerticalAlignment="Center" Foreground="#888" FontSize="11"/>
+                            </StackPanel>
+
+                            <!-- Action Buttons -->
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="👁 View Photo"
+                                        Width="110" Height="36"
+                                        Background="#F7F6FF"
+                                        Foreground="#3C3489"
+                                        BorderBrush="#D6D3F5"
+                                        BorderThickness="1"
+                                        Margin="0,0,10,0"
+                                        Click="btnViewPhoto_Click"/>
+                                <Button Content="✔ Approve"
+                                        Width="100" Height="36"
+                                        Background="#22C55E"
+                                        Foreground="White"
+                                        BorderThickness="0"
+                                        Margin="0,0,10,0"
+                                        Click="btnApproveStudent_Click"/>
+                                <Button Content="✘ Reject"
+                                        Width="100" Height="36"
+                                        Background="#EF4444"
+                                        Foreground="White"
+                                        BorderThickness="0"
+                                        Click="btnRejectStudent_Click"/>
+                            </StackPanel>
                         </StackPanel>
 
                     </StackPanel>
@@ -301,6 +338,7 @@
                                     Binding="{Binding Email}" Width="160"/>
                                 <DataGridTextColumn Header="Status"
                                     Binding="{Binding Status}" Width="80"/>
+                                <DataGridTextColumn Header="Incharge Class" Binding="{Binding InchargeClass}" Width="110"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
@@ -321,15 +359,422 @@
                                     Foreground="White"
                                     BorderThickness="0"
                                     Margin="0,0,10,0"
-                                    Click="btnApproveTeacher_Click"/>
-                            <Button Content="✘ Reject"
-                                    Width="100" Height="36"
-                                    Background="#EF4444"
-                                    Foreground="White"
-                                    BorderThickness="0"
-                                    Click="btnRejectTeacher_Click"/>
+                                        Click="btnRejectTeacher_Click"/>
+                            </StackPanel>
+
+                            <Border BorderBrush="#E0DEEB" BorderThickness="1" CornerRadius="4" Margin="0,16,0,0" Padding="12">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Assign Incharge To:" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#3C3489" Margin="0,0,10,0"/>
+                                    <ComboBox x:Name="cmbInchargeClass" Style="{StaticResource MaterialDesignOutlinedComboBox}" Width="200" materialDesign:HintAssist.Hint="Select Section" Margin="0,0,10,0" DisplayMemberPath="Label" SelectedValuePath="SectionID" />
+                                    <Button Content="Assign Section Incharge"
+                                            Width="200" Height="36"
+                                            Background="#F59E0B"
+                                            Foreground="White"
+                                            BorderThickness="0"
+                                            Click="btnAssignIncharge_Click"/>
+                                    <Button Content="Remove Incharge"
+                                            Width="150" Height="36"
+                                            Background="#EF4444"
+                                            Foreground="White"
+                                            BorderThickness="0"
+                                            Margin="10,0,0,0"
+                                            Click="btnRemoveIncharge_Click"/>
+                                </StackPanel>
+                            </Border>
+
                         </StackPanel>
 
+                    <!-- Lesson Plans Panel -->
+                    <StackPanel x:Name="pnlLessonPlans" Visibility="Collapsed">
+                        <TextBlock Text="Lesson Plans Approval" FontSize="18" FontWeight="Bold" Foreground="#3C3489" Margin="0,0,0,16"/>
+
+                        <!-- Filters -->
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="Filter by Status:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <ComboBox Style="{StaticResource MaterialDesignOutlinedComboBox}" x:Name="cmbLPStatusFilter" Width="150" SelectionChanged="cmbLPStatusFilter_SelectionChanged">
+                                <ComboBoxItem Content="Pending" IsSelected="True"/>
+                                <ComboBoxItem Content="Approved"/>
+                                <ComboBoxItem Content="Rejected"/>
+                                <ComboBoxItem Content="All"/>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgAdminLessonPlans" Height="250" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column" BorderBrush="#E0DEEB" BorderThickness="1" RowHeight="34" FontSize="12" SelectionChanged="dgAdminLessonPlans_SelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Plan ID" Binding="{Binding LessonPlanID}" Width="60"/>
+                                <DataGridTextColumn Header="Teacher" Binding="{Binding TeacherName}" Width="150"/>
+                                <DataGridTextColumn Header="Class" Binding="{Binding ClassName}" Width="100"/>
+                                <DataGridTextColumn Header="Subject" Binding="{Binding SubjectName}" Width="120"/>
+                                <DataGridTextColumn Header="Month" Binding="{Binding Month}" Width="100"/>
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="100"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button Content="✔ Approve" Width="100" Height="36" Background="#22C55E" Foreground="White" BorderThickness="0" Margin="0,0,10,0" Click="btnApproveLP_Click"/>
+                            <Button Content="✘ Reject" Width="100" Height="36" Background="#EF4444" Foreground="White" BorderThickness="0" Margin="0,0,10,0" Click="btnRejectLP_Click"/>
+                        </StackPanel>
+
+                        <!-- Attachments Sub-panel -->
+                        <TextBlock Text="Attachments Review" FontSize="16" FontWeight="SemiBold" Foreground="#3C3489" Margin="0,24,0,12"/>
+                        
+                        <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgAdminAttachments" Height="150" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column" BorderBrush="#E0DEEB" BorderThickness="1" RowHeight="34" FontSize="12">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Attachment ID" Binding="{Binding AttachmentID}" Width="100"/>
+                                <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="150"/>
+                                <DataGridTextColumn Header="Active" Binding="{Binding IsActive}" Width="60"/>
+                                <DataGridTemplateColumn Header="Action" Width="150">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Content="Preview" Style="{StaticResource MaterialDesignFlatButton}" Foreground="#3B82F6" Click="btnAdminPreviewAtt_Click" Margin="0,0,5,0"/>
+                                                <Button Content="Deactivate" Style="{StaticResource MaterialDesignFlatButton}" Foreground="#EF4444" Click="btnAdminDeactivateAtt_Click" Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}"/>
+                                                <Button Content="Activate" Style="{StaticResource MaterialDesignFlatButton}" Foreground="#22C55E" Click="btnAdminActivateAtt_Click" Visibility="{Binding IsInactive, Converter={StaticResource BoolToVis}}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                    </StackPanel>
+
+                    <!-- Fee Management Panel -->
+                    <Grid x:Name="pnlFeeManagement" Visibility="Collapsed">
+    <TabControl Style="{StaticResource MaterialDesignNavigationRailTabControl}" TabStripPlacement="Left" Margin="0,16,0,0">
+        
+        <!-- Settings Tab -->
+        <TabItem Header="Settings">
+            <ScrollViewer>
+                <StackPanel Margin="16">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="20"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <!-- Global Fee Settings -->
+                        <materialDesign:Card Grid.Column="0" Padding="16" UniformCornerRadius="8" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Text="Global Fee Settings" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                                <TextBlock x:Name="txtActiveYear" Text="Active Year: Not Set" FontWeight="SemiBold" Foreground="#4B5563" Margin="0,0,0,12"/>
+                                
+                                <TextBox x:Name="txtFineAmount" Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                         materialDesign:HintAssist.Hint="Fine Amount (Flat rate)" Height="50" Margin="0,0,0,12"/>
+                                         
+                                <TextBox x:Name="txtDueDay" Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                         materialDesign:HintAssist.Hint="Due Day of Month (e.g. 10)" Height="50" Margin="0,0,0,16"/>
+                                         
+                                <Button x:Name="btnSaveFeeSettings" Style="{StaticResource MaterialDesignRaisedButton}"
+                                        Content="Save Settings" Background="#3C3489" Foreground="White" BorderThickness="0"
+                                        Click="btnSaveFeeSettings_Click"/>
+                            </StackPanel>
+                        </materialDesign:Card>
+                        
+                        <!-- Class Fee Structures -->
+                        <materialDesign:Card Grid.Column="2" Padding="16" UniformCornerRadius="8" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Text="Class Fee Structures" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                                <ComboBox x:Name="cmbFeeClass" Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                          materialDesign:HintAssist.Hint="Select Class" Height="50" Margin="0,0,0,12"
+                                          DisplayMemberPath="ClassName" SelectedValuePath="ClassID"
+                                          SelectionChanged="cmbFeeClass_SelectionChanged"/>
+                                <TextBox x:Name="txtMonthlyFee" Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                         materialDesign:HintAssist.Hint="Monthly Fee" Height="50" Margin="0,0,0,12"/>
+                                <TextBox x:Name="txtAdmissionFee" Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                         materialDesign:HintAssist.Hint="Admission Fee" Height="50" Margin="0,0,0,16"/>
+                                <Button x:Name="btnSaveFeeStructure" Style="{StaticResource MaterialDesignRaisedButton}"
+                                        Content="Save Structure" Background="#3C3489" Foreground="White" BorderThickness="0"
+                                        Click="btnSaveFeeStructure_Click"/>
+                            </StackPanel>
+                        </materialDesign:Card>
+                    </Grid>
+                    
+                    <TextBlock Text="Existing Fee Structures" FontSize="16" FontWeight="SemiBold" Margin="0,24,0,12"/>
+                    <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgFeeStructures" Height="200"
+                              AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                              Background="White" BorderBrush="#E5E7EB" BorderThickness="1" Margin="0,0,0,16">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Class" Binding="{Binding ClassName}" Width="150"/>
+                            <DataGridTextColumn Header="Monthly Fee" Binding="{Binding MonthlyFee}" Width="150"/>
+                            <DataGridTextColumn Header="Admission Fee" Binding="{Binding AdmissionFee}" Width="150"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <!-- Fee Collection Tab -->
+        <TabItem Header="Collection">
+            <Grid Margin="16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,16">
+                    <ComboBox x:Name="cmbCollectClass" Width="200" Margin="0,0,16,0" Style="{StaticResource MaterialDesignOutlinedComboBox}" materialDesign:HintAssist.Hint="Select Class" DisplayMemberPath="ClassName" SelectedValuePath="ClassID" SelectionChanged="cmbCollectClass_SelectionChanged"/>
+                    <ComboBox x:Name="cmbCollectMonth" Width="200" Margin="0,0,16,0" Style="{StaticResource MaterialDesignOutlinedComboBox}" materialDesign:HintAssist.Hint="Select Month" SelectionChanged="cmbCollectClass_SelectionChanged">
+                        <ComboBoxItem Content="January 2026"/>
+                        <ComboBoxItem Content="February 2026"/>
+                        <ComboBoxItem Content="March 2026"/>
+                        <ComboBoxItem Content="April 2026"/>
+                        <ComboBoxItem Content="May 2026"/>
+                        <ComboBoxItem Content="June 2026"/>
+                        <ComboBoxItem Content="July 2026"/>
+                        <ComboBoxItem Content="August 2026"/>
+                        <ComboBoxItem Content="September 2026"/>
+                        <ComboBoxItem Content="October 2026"/>
+                        <ComboBoxItem Content="November 2026"/>
+                        <ComboBoxItem Content="December 2026"/>
+                    </ComboBox>
+                    <Button x:Name="btnGenerateFee" Content="Generate Monthly Fee" Click="btnGenerateFee_Click" Margin="0,0,16,0"/>
+                </StackPanel>
+                <DataGrid x:Name="dgFeeCollection" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False" ItemsSource="{Binding}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Student Name" Binding="{Binding StudentName}" Width="*" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Roll No" Binding="{Binding RollNumber}" Width="70" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Monthly Fee" Binding="{Binding BaseFee}" Width="90" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Concession" Binding="{Binding Concession}" Width="90" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Fine" Binding="{Binding Fine}" Width="70" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Arrears" Binding="{Binding Outstanding}" Width="80" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Paid" Binding="{Binding AmountPaid}" Width="80" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Total Due" Binding="{Binding TotalDue}" Width="90" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Pay Now" Binding="{Binding PayNow, UpdateSourceTrigger=PropertyChanged}" Width="90"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90" IsReadOnly="True"/>
+                        <DataGridTemplateColumn Header="Action" Width="220">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Pay" Click="btnRecordPayment_Click" Visibility="{Binding PayButtonVisibility}" Padding="6,2" Height="28" Margin="0,0,4,0"/>
+                                        <Button Content="PDF" Click="btnFeePdf_Click" Padding="6,2" Height="28"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </TabItem>
+
+        <!-- Defaulter List Tab -->
+        <TabItem Header="Defaulters">
+            <Grid Margin="16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,16">
+                    <ComboBox x:Name="cmbDefaulterClass" Width="200" Margin="0,0,16,0" Style="{StaticResource MaterialDesignOutlinedComboBox}" materialDesign:HintAssist.Hint="Select Class" DisplayMemberPath="ClassName" SelectedValuePath="ClassID" SelectionChanged="cmbDefaulterFilter_SelectionChanged"/>
+                    <ComboBox x:Name="cmbDefaulterMonth" Width="200" Margin="0,0,16,0" Style="{StaticResource MaterialDesignOutlinedComboBox}" materialDesign:HintAssist.Hint="Select Month" SelectionChanged="cmbDefaulterFilter_SelectionChanged">
+                        <ComboBoxItem Content="January 2026"/>
+                        <ComboBoxItem Content="February 2026"/>
+                        <ComboBoxItem Content="March 2026"/>
+                        <ComboBoxItem Content="April 2026"/>
+                        <ComboBoxItem Content="May 2026"/>
+                        <ComboBoxItem Content="June 2026"/>
+                        <ComboBoxItem Content="July 2026"/>
+                        <ComboBoxItem Content="August 2026"/>
+                        <ComboBoxItem Content="September 2026"/>
+                        <ComboBoxItem Content="October 2026"/>
+                        <ComboBoxItem Content="November 2026"/>
+                        <ComboBoxItem Content="December 2026"/>
+                    </ComboBox>
+                </StackPanel>
+                <DataGrid x:Name="dgDefaulters" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" ItemsSource="{Binding}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Student Name" Binding="{Binding StudentName}" Width="*"/>
+                        <DataGridTextColumn Header="Class" Binding="{Binding ClassName}" Width="100"/>
+                        <DataGridTextColumn Header="Month" Binding="{Binding Month}" Width="120"/>
+                        <DataGridTextColumn Header="Total Outstanding" Binding="{Binding TotalDue}" Width="150"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </TabItem>
+
+        <!-- Revenue Report Tab -->
+        <TabItem Header="Revenue Report">
+            <Grid Margin="16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,16">
+                    <ComboBox x:Name="cmbRevenueMonth" Width="200" Margin="0,0,16,0" Style="{StaticResource MaterialDesignOutlinedComboBox}" materialDesign:HintAssist.Hint="Select Month" SelectionChanged="cmbRevenueMonth_SelectionChanged">
+                        <ComboBoxItem Content="All Months"/>
+                        <ComboBoxItem Content="January 2026"/>
+                        <ComboBoxItem Content="February 2026"/>
+                        <ComboBoxItem Content="March 2026"/>
+                        <ComboBoxItem Content="April 2026"/>
+                        <ComboBoxItem Content="May 2026"/>
+                        <ComboBoxItem Content="June 2026"/>
+                        <ComboBoxItem Content="July 2026"/>
+                        <ComboBoxItem Content="August 2026"/>
+                        <ComboBoxItem Content="September 2026"/>
+                        <ComboBoxItem Content="October 2026"/>
+                        <ComboBoxItem Content="November 2026"/>
+                        <ComboBoxItem Content="December 2026"/>
+                    </ComboBox>
+                    <Button x:Name="btnExportRevenue" Content="Export PDF" Click="btnExportRevenue_Click"/>
+                </StackPanel>
+                <DataGrid x:Name="dgRevenue" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" ItemsSource="{Binding}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Class" Binding="{Binding ClassName}" Width="*"/>
+                        <DataGridTextColumn Header="Expected Revenue" Binding="{Binding ExpectedRevenue}" Width="150"/>
+                        <DataGridTextColumn Header="Collected Revenue" Binding="{Binding CollectedRevenue}" Width="130"/>
+                        <DataGridTextColumn Header="Outstanding" Binding="{Binding OutstandingRevenue}" Width="120"/>
+                        <DataGridTextColumn Header="Expenses" Binding="{Binding Expenses}" Width="110"/>
+                        <DataGridTextColumn Header="Net Revenue" Binding="{Binding NetRevenue}" Width="120"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </TabItem>
+
+    </TabControl>
+</Grid>
+
+                      
+                    <!-- Salary Panel -->
+                    <StackPanel x:Name="pnlSalary" Visibility="Collapsed">
+                        <TextBlock Text="Salary Management" FontSize="18" FontWeight="Bold" Foreground="#3C3489" Margin="0,0,0,16"/>
+                        
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            
+                            <!-- Set Base Salary & Increments -->
+                            <materialDesign:Card Grid.Column="0" Padding="16" UniformCornerRadius="8" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="Set Salary &amp; Increments" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                                    <ComboBox x:Name="cmbSalaryTeacher" Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                              materialDesign:HintAssist.Hint="Select Teacher" Height="50" Margin="0,0,0,12"
+                                              DisplayMemberPath="FullName" SelectedValuePath="TeacherID" SelectionChanged="cmbSalaryTeacher_SelectionChanged"/>
+                                    <TextBlock x:Name="txtCurrentBaseSalary" Text="Current Base: ---" FontWeight="SemiBold" Foreground="#4B5563" Margin="0,0,0,12"/>
+                                    
+                                    <TextBox x:Name="txtSalaryAmount" Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                             materialDesign:HintAssist.Hint="Amount" Height="50" Margin="0,0,0,12"/>
+                                             
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Set Base" Style="{StaticResource MaterialDesignRaisedButton}"
+                                                Background="#3C3489" Foreground="White" BorderThickness="0" Margin="0,0,8,0"
+                                                Click="btnSetBaseSalary_Click"/>
+                                        <Button Content="Add % Inc" Style="{StaticResource MaterialDesignOutlinedButton}"
+                                                Margin="0,0,8,0" Click="btnPercentIncrement_Click"/>
+                                        <Button Content="Add Flat Inc" Style="{StaticResource MaterialDesignOutlinedButton}"
+                                                Click="btnFlatIncrement_Click"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </materialDesign:Card>
+                            
+                            <!-- Issue Salary -->
+                            <materialDesign:Card Grid.Column="1" Padding="16" UniformCornerRadius="8" Margin="8,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Issue Monthly Salary" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <ComboBox x:Name="cmbSalaryMonth" Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                                  materialDesign:HintAssist.Hint="Month" Width="150" Height="50" Margin="0,0,16,0">
+                                            <ComboBoxItem Content="January"/>
+                                            <ComboBoxItem Content="February"/>
+                                            <ComboBoxItem Content="March"/>
+                                            <ComboBoxItem Content="April"/>
+                                            <ComboBoxItem Content="May"/>
+                                            <ComboBoxItem Content="June"/>
+                                            <ComboBoxItem Content="July"/>
+                                            <ComboBoxItem Content="August"/>
+                                            <ComboBoxItem Content="September"/>
+                                            <ComboBoxItem Content="October"/>
+                                            <ComboBoxItem Content="November"/>
+                                            <ComboBoxItem Content="December"/>
+                                        </ComboBox>
+                                        <TextBox x:Name="txtSalaryYear" Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                                 materialDesign:HintAssist.Hint="Year (e.g. 2026)" Width="100" Height="50"/>
+                                    </StackPanel>
+                                    <Button Content="Calculate Salaries" Style="{StaticResource MaterialDesignRaisedButton}"
+                                            Background="#10B981" Foreground="White" BorderThickness="0" HorizontalAlignment="Left"
+                                            Click="btnCalculateSalaries_Click"/>
+                                </StackPanel>
+                            </materialDesign:Card>
+                        </Grid>
+                        
+                        <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgSalaries" Height="300"
+                                  AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                                  BorderBrush="#E0DEEB" BorderThickness="1" RowHeight="34" FontSize="12">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Teacher" Binding="{Binding TeacherName}" Width="150"/>
+                                <DataGridTextColumn Header="Base Salary" Binding="{Binding BaseSalary}" Width="100"/>
+                                <DataGridTextColumn Header="Working Days" Binding="{Binding TotalDays}" Width="100"/>
+                                <DataGridTextColumn Header="Present" Binding="{Binding PresentDays}" Width="100"/>
+                                <DataGridTextColumn Header="Payable Amt" Binding="{Binding FinalAmount}" Width="120"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        
+                        <Button Content="? Issue Selected &amp; Generate Slips" Height="38" Width="280" Background="#22C55E" Foreground="White" BorderThickness="0" Margin="0,16,0,0" HorizontalAlignment="Left" Click="btnIssueSalaries_Click"/>
+                    </StackPanel>
+                    
+                    <!-- Results Panel -->
+                    <StackPanel x:Name="pnlResults" Visibility="Collapsed">
+                        <TextBlock Text="Results Dashboard" FontSize="18" FontWeight="Bold" Foreground="#3C3489" Margin="0,0,0,16"/>
+                        
+                        <materialDesign:Card Padding="16" UniformCornerRadius="8" Margin="0,0,0,16">
+                            <StackPanel Orientation="Horizontal">
+                                <ComboBox x:Name="cmbResultClass" Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                          materialDesign:HintAssist.Hint="Select Class" Width="200" Height="50" Margin="0,0,16,0"
+                                          SelectionChanged="cmbResultFilter_SelectionChanged"/>
+                                          
+                                <ComboBox x:Name="cmbResultSubject" Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                          materialDesign:HintAssist.Hint="Select Subject" Width="200" Height="50" Margin="0,0,16,0"
+                                          SelectionChanged="cmbResultFilter_SelectionChanged"/>
+                                          
+                                <ComboBox x:Name="cmbResultAssessment" Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                          materialDesign:HintAssist.Hint="Assessment" Width="160" Height="50" Margin="0,0,16,0"
+                                          SelectionChanged="cmbResultAssessment_SelectionChanged">
+                                    <ComboBoxItem Content="First Spell" IsSelected="True"/>
+                                    <ComboBoxItem Content="Final Spell"/>
+                                    <ComboBoxItem Content="Monthly Test"/>
+                                </ComboBox>
+
+                                <ComboBox x:Name="cmbResultSpell" Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                          materialDesign:HintAssist.Hint="Spell (terms)" Width="150" Height="50" Margin="0,0,16,0"
+                                          SelectionChanged="cmbResultFilter_SelectionChanged">
+                                    <ComboBoxItem Content="First Spell"/>
+                                    <ComboBoxItem Content="Final Spell"/>
+                                </ComboBox>
+
+                                <ComboBox x:Name="cmbResultMonth" Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                          materialDesign:HintAssist.Hint="Month (tests)" Width="150" Height="50" Margin="0,0,16,0"
+                                          IsEnabled="False" SelectionChanged="cmbResultFilter_SelectionChanged">
+                                    <ComboBoxItem Content="January"/><ComboBoxItem Content="February"/><ComboBoxItem Content="March"/>
+                                    <ComboBoxItem Content="April"/><ComboBoxItem Content="May"/><ComboBoxItem Content="June"/>
+                                    <ComboBoxItem Content="July"/><ComboBoxItem Content="August"/><ComboBoxItem Content="September"/>
+                                    <ComboBoxItem Content="October"/><ComboBoxItem Content="November"/><ComboBoxItem Content="December"/>
+                                </ComboBox>
+                                
+                                <Button Content="Export to PDF" Style="{StaticResource MaterialDesignOutlinedButton}"
+                                        Height="50" Width="150" Click="btnExportResults_Click"/>
+                            </StackPanel>
+                        </materialDesign:Card>
+
+                        <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgAdminResults" Height="350"
+                                  AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                                  BorderBrush="#E0DEEB" BorderThickness="1" RowHeight="34" FontSize="12">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Result ID" Binding="{Binding ResultID}" Width="80"/>
+                                <DataGridTextColumn Header="Student Name" Binding="{Binding FullName}" Width="150"/>
+                                <DataGridTextColumn Header="Class" Binding="{Binding ClassName}" Width="100"/>
+                                <DataGridTextColumn Header="Subject" Binding="{Binding SubjectName}" Width="120"/>
+                                <DataGridTextColumn Header="Assessment" Binding="{Binding AssessmentType}" Width="100"/>
+                                <DataGridTextColumn Header="Spell/Month" Binding="{Binding SpellLabel}" Width="100"/>
+                                <DataGridTextColumn Header="Obtained Marks" Binding="{Binding MarksObtained}" Width="120"/>
+                                <DataGridTextColumn Header="Total Marks" Binding="{Binding TotalMarks}" Width="100"/>
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="120"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button Content="? Final Approve Selected" Height="38" Width="200" Background="#22C55E" Foreground="White" BorderThickness="0" Margin="0,0,16,0" Click="btnFinalApproveResults_Click"/>
+                            <Button Content="?? Send Back to Incharge" Height="38" Width="200" Background="#EF4444" Foreground="White" BorderThickness="0" Click="btnSendBackAdminResults_Click"/>
+                        </StackPanel>
                     </StackPanel>
 
                 </Grid>
@@ -339,3 +784,5 @@
         </Border>
     </materialDesign:TransitioningContent>
 </Page>
+
+

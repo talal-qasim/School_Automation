@@ -15,7 +15,11 @@ public partial class TeacherAssignmentTable
 
     public int YearId { get; set; }
 
+    public int? SectionId { get; set; }
+
     public virtual ClassTable Class { get; set; } = null!;
+
+    public virtual SectionTable? Section { get; set; }
 
     public virtual SubjectTable Subject { get; set; } = null!;
 

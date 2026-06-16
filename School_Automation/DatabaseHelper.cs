@@ -8,6 +8,7 @@ namespace School_Automation
     public static class DatabaseHelper
     {
         public static string ConnectionString => AppSettings.Instance.ConnectionString;
+        public static string LessonPlanStorageRoot => AppSettings.Instance.LessonPlanStorageRoot;
 
         public static int CurrentAdminUserId { get; set; }
 
@@ -57,7 +58,7 @@ namespace School_Automation
             using SqlConnection con = OpenConnection();
             SqlDataAdapter da = new SqlDataAdapter(
                 @"SELECT TeacherID, FullName FROM dbo.TeacherTable
-                  WHERE Status = 'Approved' ORDER BY FullName", con);
+                  WHERE Status IN ('Approved','FinalApproved') ORDER BY FullName", con);
             DataTable dt = new DataTable();
             da.Fill(dt);
             combo.ItemsSource = dt.DefaultView;
@@ -123,18 +124,32 @@ namespace School_Automation
         }
 
         public static string NewReceiptNumber(string prefix) =>
-            $"{prefix}-{DateTime.Now:yyyyMMddHHmmss}";
+            $"{prefix}-{DateTime.Now:yyyyMMddHHmmss}-{DateTime.UtcNow.Ticks % 100000:D5}";
 
         public static string CalculateGrade(int obtained, int total)
         {
             if (total <= 0) return "F";
             double pct = obtained * 100.0 / total;
-            if (pct >= 90) return "A";
-            if (pct >= 80) return "B";
-            if (pct >= 70) return "C";
-            if (pct >= 60) return "D";
-            if (pct >= 50) return "E";
+            if (pct >= 90) return "A+";
+            if (pct >= 80) return "A";
+            if (pct >= 70) return "B";
+            if (pct >= 60) return "C";
+            if (pct >= 50) return "D";
             return "F";
+        }
+
+        public static void FillSectionsForClass(ComboBox combo, int classID)
+        {
+            using SqlConnection con = OpenConnection();
+            SqlDataAdapter da = new SqlDataAdapter(
+                @"SELECT SectionID, SectionName FROM dbo.SectionTable
+                  WHERE ClassID = @ClassID AND IsActive = 1 ORDER BY SectionName", con);
+            da.SelectCommand!.Parameters.AddWithValue("@ClassID", classID);
+            DataTable dt = new DataTable();
+            da.Fill(dt);
+            combo.ItemsSource = dt.DefaultView;
+            combo.DisplayMemberPath = "SectionName";
+            combo.SelectedValuePath = "SectionID";
         }
     }
 }

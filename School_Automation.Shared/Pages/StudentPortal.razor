@@ -1,0 +1,41 @@
+@page "/student"
+@inject SchoolApiClient Api
+@inject NavigationManager Nav
+
+<h3>Student Portal</h3>
+
+@if (!Api.IsLoggedIn)
+{
+    <p>Please <a href="/login">sign in</a> first.</p>
+}
+else if (stats == null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <div class="stats-grid">
+        <div><strong>Class:</strong> @stats.ClassName</div>
+        <div><strong>Attendance:</strong> @stats.Attendance%</div>
+        <div><strong>Fee due:</strong> Rs. @stats.FeeDue</div>
+        <div><strong>Notices:</strong> @stats.UnreadNotices</div>
+    </div>
+}
+
+@code {
+    StudentStats? stats;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Api.IsLoggedIn) return;
+        stats = await Api.GetAsync<StudentStats>("api/dashboard/student-stats");
+    }
+
+    class StudentStats
+    {
+        public int Attendance { get; set; }
+        public int UnreadNotices { get; set; }
+        public string ClassName { get; set; } = "";
+        public decimal FeeDue { get; set; }
+    }
+}

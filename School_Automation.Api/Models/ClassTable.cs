@@ -13,6 +13,8 @@ public partial class ClassTable
 
     public int? NextClassId { get; set; }
 
+    public string? ClassCode { get; set; }
+
     public virtual ICollection<EnrollmentTable> EnrollmentTables { get; set; } = new List<EnrollmentTable>();
 
     public virtual ICollection<ExamScheduleTable> ExamScheduleTables { get; set; } = new List<ExamScheduleTable>();
@@ -25,6 +27,10 @@ public partial class ClassTable
 
     public virtual ClassTable? NextClass { get; set; }
 
+    public virtual ICollection<PromotionHistoryTable> PromotionHistoryTableFromClasses { get; set; } = new List<PromotionHistoryTable>();
+
+    public virtual ICollection<PromotionHistoryTable> PromotionHistoryTableToClasses { get; set; } = new List<PromotionHistoryTable>();
+
     public virtual ICollection<PromotionRequestTable> PromotionRequestTableCurrentClasses { get; set; } = new List<PromotionRequestTable>();
 
     public virtual ICollection<PromotionRequestTable> PromotionRequestTableProposedClasses { get; set; } = new List<PromotionRequestTable>();
@@ -33,7 +39,11 @@ public partial class ClassTable
 
     public virtual ICollection<PromotionTable> PromotionTableToClasses { get; set; } = new List<PromotionTable>();
 
+    public virtual ICollection<SectionTable> SectionTables { get; set; } = new List<SectionTable>();
+
     public virtual ICollection<SubjectTable> SubjectTables { get; set; } = new List<SubjectTable>();
 
     public virtual ICollection<TeacherAssignmentTable> TeacherAssignmentTables { get; set; } = new List<TeacherAssignmentTable>();
+
+    public virtual ICollection<TeacherTable> TeacherTables { get; set; } = new List<TeacherTable>();
 }

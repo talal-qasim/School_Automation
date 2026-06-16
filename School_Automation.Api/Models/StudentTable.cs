@@ -37,9 +37,13 @@ public partial class StudentTable
 
     public string StudentType { get; set; } = null!;
 
+    public string? RegistrationNumber { get; set; }
+
     public virtual ICollection<EnrollmentTable> EnrollmentTables { get; set; } = new List<EnrollmentTable>();
 
     public virtual ICollection<FeeCollectionTable> FeeCollectionTables { get; set; } = new List<FeeCollectionTable>();
+
+    public virtual ICollection<PromotionHistoryTable> PromotionHistoryTables { get; set; } = new List<PromotionHistoryTable>();
 
     public virtual ICollection<PromotionRequestTable> PromotionRequestTables { get; set; } = new List<PromotionRequestTable>();
 }

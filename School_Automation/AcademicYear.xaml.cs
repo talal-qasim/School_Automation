@@ -8,9 +8,6 @@ namespace School_Automation
 {
     public partial class AcademicYear : Window
     {
-        private string connectionString =
-            @"Server=LAPTOP-8NP4ITT7;Database=School_Automation;Integrated Security=True;TrustServerCertificate=True;";
-
         public AcademicYear()
         {
             InitializeComponent();
@@ -18,28 +15,24 @@ namespace School_Automation
             ShowActiveYear();
         }
 
-        // ─── Load All Years ───────────────────────────────────────────────
         private void LoadYears()
         {
             try
             {
-                using (SqlConnection con = new SqlConnection(connectionString))
-                {
-                    con.Open();
-                    SqlDataAdapter da = new SqlDataAdapter(@"
-                        SELECT YearID, YearName,
-                               StartDate, EndDate,
-                               IsActive,
-                               CASE WHEN IsActive = 1
-                                    THEN 'Active'
-                                    ELSE 'Inactive'
-                               END AS StatusDisplay
-                        FROM dbo.AcademicYearTable
-                        ORDER BY YearID DESC", con);
-                    DataTable dt = new DataTable();
-                    da.Fill(dt);
-                    dgYears.ItemsSource = dt.DefaultView;
-                }
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+                SqlDataAdapter da = new SqlDataAdapter(@"
+                    SELECT YearID, YearName,
+                           StartDate, EndDate,
+                           IsActive,
+                           CASE WHEN IsActive = 1
+                                THEN 'Active'
+                                ELSE 'Inactive'
+                           END AS StatusDisplay
+                    FROM dbo.AcademicYearTable
+                    ORDER BY YearID DESC", con);
+                DataTable dt = new DataTable();
+                da.Fill(dt);
+                dgYears.ItemsSource = dt.DefaultView;
             }
             catch (Exception ex)
             {
@@ -48,37 +41,29 @@ namespace School_Automation
             }
         }
 
-        // ─── Show Active Year ─────────────────────────────────────────────
         private void ShowActiveYear()
         {
             try
             {
-                using (SqlConnection con = new SqlConnection(connectionString))
-                {
-                    con.Open();
-                    string query = @"
-                        SELECT TOP 1 YearName
-                        FROM dbo.AcademicYearTable
-                        WHERE IsActive = 1";
-                    object result = new SqlCommand(query, con)
-                        .ExecuteScalar();
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+                object? result = new SqlCommand(@"
+                    SELECT TOP 1 YearName
+                    FROM dbo.AcademicYearTable
+                    WHERE IsActive = 1", con).ExecuteScalar();
 
-                    if (result != null)
-                    {
-                        txtActiveYear.Text =
-                            $"Current Active Year: {result}";
-                        pnlActiveYear.Visibility = Visibility.Visible;
-                    }
-                    else
-                    {
-                        pnlActiveYear.Visibility = Visibility.Collapsed;
-                    }
+                if (result != null)
+                {
+                    txtActiveYear.Text = $"Current Active Year: {result}";
+                    pnlActiveYear.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    pnlActiveYear.Visibility = Visibility.Collapsed;
                 }
             }
             catch { }
         }
 
-        // ─── Add Year ─────────────────────────────────────────────────────
         private void btnAddYear_Click(object sender, RoutedEventArgs e)
         {
             if (string.IsNullOrWhiteSpace(txtYearName.Text))
@@ -95,106 +80,35 @@ namespace School_Automation
 
             try
             {
-                using (SqlConnection con = new SqlConnection(connectionString))
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+
+                SqlCommand checkCmd = new SqlCommand(
+                    "SELECT COUNT(*) FROM dbo.AcademicYearTable WHERE YearName = @YearName", con);
+                checkCmd.Parameters.AddWithValue("@YearName", txtYearName.Text.Trim());
+                if ((int)checkCmd.ExecuteScalar()! > 0)
                 {
-                    con.Open();
-
-                    // Check if year name already exists
-                    string checkQuery = @"
-                        SELECT COUNT(*) FROM dbo.AcademicYearTable
-                        WHERE YearName = @YearName";
-                    SqlCommand checkCmd = new SqlCommand(checkQuery, con);
-                    checkCmd.Parameters.AddWithValue("@YearName",
-                        txtYearName.Text.Trim());
-                    int exists = (int)checkCmd.ExecuteScalar();
-
-                    if (exists > 0)
-                    {
-                        MessageBox.Show(
-                            "This academic year already exists!",
-                            "Duplicate", MessageBoxButton.OK,
-                            MessageBoxImage.Warning);
-                        return;
-                    }
-
-                    // Insert new year
-                    string query = @"
-                        INSERT INTO dbo.AcademicYearTable
-                            (YearName, StartDate, EndDate, IsActive)
-                        VALUES
-                            (@YearName, @StartDate, @EndDate, 0)";
-
-                    SqlCommand cmd = new SqlCommand(query, con);
-                    cmd.Parameters.AddWithValue("@YearName",
-                        txtYearName.Text.Trim());
-                    cmd.Parameters.AddWithValue("@StartDate",
-                        dpStartDate.SelectedDate.Value);
-                    cmd.Parameters.AddWithValue("@EndDate",
-                        dpEndDate.SelectedDate.Value);
-                    cmd.ExecuteNonQuery();
-
-                    MessageBox.Show(
-                        "Academic year added successfully!\nClick 'Set Active' to make it the current year.",
-                        "Success", MessageBoxButton.OK,
-                        MessageBoxImage.Information);
-
-                    txtYearName.Clear();
-                    dpStartDate.SelectedDate = null;
-                    dpEndDate.SelectedDate = null;
-
-                    LoadYears();
-                    ShowActiveYear();
+                    MessageBox.Show("This academic year already exists!",
+                        "Duplicate", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
                 }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error:\n{ex.Message}",
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
 
-        // ─── Set Active Year ──────────────────────────────────────────────
-        private void btnSetActive_Click(object sender, RoutedEventArgs e)
-        {
-            Button btn = sender as Button;
-            if (btn == null) return;
-
-            int yearID = Convert.ToInt32(btn.Tag);
-
-            MessageBoxResult confirm = MessageBox.Show(
-                "Set this as the active academic year?\nAll new assignments and records will use this year.",
-                "Confirm", MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
-
-            if (confirm == MessageBoxResult.No) return;
-
-            try
-            {
-                using (SqlConnection con = new SqlConnection(connectionString))
-                {
-                    con.Open();
-
-                    // Deactivate all years first
-                    string deactivateQuery = @"
-                        UPDATE dbo.AcademicYearTable
-                        SET IsActive = 0";
-                    new SqlCommand(deactivateQuery, con).ExecuteNonQuery();
-
-                    // Set selected year as active
-                    string activateQuery = @"
-                        UPDATE dbo.AcademicYearTable
-                        SET IsActive = 1
-                        WHERE YearID = @YearID";
-                    SqlCommand activateCmd = new SqlCommand(activateQuery, con);
-                    activateCmd.Parameters.AddWithValue("@YearID", yearID);
-                    activateCmd.ExecuteNonQuery();
-                }
+                SqlCommand cmd = new SqlCommand(@"
+                    INSERT INTO dbo.AcademicYearTable
+                        (YearName, StartDate, EndDate, IsActive)
+                    VALUES
+                        (@YearName, @StartDate, @EndDate, 0)", con);
+                cmd.Parameters.AddWithValue("@YearName", txtYearName.Text.Trim());
+                cmd.Parameters.AddWithValue("@StartDate", dpStartDate.SelectedDate.Value);
+                cmd.Parameters.AddWithValue("@EndDate", dpEndDate.SelectedDate.Value);
+                cmd.ExecuteNonQuery();
 
                 MessageBox.Show(
-                    "Academic year set as active successfully!",
-                    "Success", MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                    "Academic year added successfully!\nClick 'Set Active' to make it the current year.",
+                    "Success", MessageBoxButton.OK, MessageBoxImage.Information);
 
+                txtYearName.Clear();
+                dpStartDate.SelectedDate = null;
+                dpEndDate.SelectedDate = null;
                 LoadYears();
                 ShowActiveYear();
             }
@@ -205,10 +119,37 @@ namespace School_Automation
             }
         }
 
-        // ─── Close ────────────────────────────────────────────────────────
-        private void btnClose_Click(object sender, RoutedEventArgs e)
+        private void btnSetActive_Click(object sender, RoutedEventArgs e)
         {
-            this.Close();
+            if (sender is not Button btn) return;
+
+            int yearID = Convert.ToInt32(btn.Tag);
+            if (MessageBox.Show(
+                    "Set this as the active academic year?\nAll new assignments and records will use this year.",
+                    "Confirm", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+                new SqlCommand("UPDATE dbo.AcademicYearTable SET IsActive = 0", con).ExecuteNonQuery();
+                SqlCommand activateCmd = new SqlCommand(
+                    "UPDATE dbo.AcademicYearTable SET IsActive = 1 WHERE YearID = @YearID", con);
+                activateCmd.Parameters.AddWithValue("@YearID", yearID);
+                activateCmd.ExecuteNonQuery();
+
+                MessageBox.Show("Academic year set as active successfully!",
+                    "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                LoadYears();
+                ShowActiveYear();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error:\n{ex.Message}",
+                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
+
+        private void btnClose_Click(object sender, RoutedEventArgs e) => Close();
     }
 }

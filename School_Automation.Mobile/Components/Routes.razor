@@ -1,0 +1,10 @@
+<Router AppAssembly="typeof(MauiProgram).Assembly"
+        AdditionalAssemblies="new[] { typeof(School_Automation.Shared.Services.SchoolApiClient).Assembly }">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" />
+    </Found>
+    <NotFound>
+        <p>Sorry, page not found.</p>
+        <a href="/login">Go to login</a>
+    </NotFound>
+</Router>

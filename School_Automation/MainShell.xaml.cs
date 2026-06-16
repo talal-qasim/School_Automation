@@ -58,11 +58,9 @@ namespace School_Automation
         public ICommand NavigateCommand { get; }
         public ICommand LogoutCommand { get; }
 
-        public MainShell(int userId, string role)
+        public MainShell()
         {
             InitializeComponent();
-            _userId = userId;
-            _role = role;
 
             NavigateCommand = new RelayCommand(OnNavigate);
             LogoutCommand = new RelayCommand(OnLogout);
@@ -71,15 +69,38 @@ namespace School_Automation
             Loaded += MainShell_Loaded;
         }
 
-        private void MainShell_Loaded(object sender, RoutedEventArgs e)
+        public void Login(int userId, string role)
         {
+            _userId = userId;
+            _role = role;
+            
+            SidebarBorder.Visibility = Visibility.Visible;
+            TopBarBorder.Visibility = Visibility.Visible;
+
             LoadUserInfo();
             LoadActiveYear();
             BuildDynamicSidebar();
             
-            // Navigate to default page
             if (NavItems.Count > 0)
                 OnNavigate(NavItems[0].PageType);
+        }
+
+        public void NavigateToRegistration(string type)
+        {
+            if (type == "Student")
+            {
+                MainFrame.Navigate(new StudentRegistrationPage());
+            }
+            else if (type == "Teacher")
+            {
+                MainFrame.Navigate(new TeacherRegistrationPage());
+            }
+        }
+
+        private void MainShell_Loaded(object sender, RoutedEventArgs e)
+        {
+            // By default, load the Landing Page
+            MainFrame.Navigate(new LandingPage());
         }
 
         private void LoadUserInfo()
@@ -179,19 +200,48 @@ namespace School_Automation
                 NavItems.Add(new NavItem { Title = "Overview", Icon = "ViewDashboard", PageType = "AdminDashboard_Overview" });
                 NavItems.Add(new NavItem { Title = "Students", Icon = "AccountGroup", PageType = "AdminDashboard_Students" }); 
                 NavItems.Add(new NavItem { Title = "Teachers", Icon = "HumanMaleBoard", PageType = "AdminDashboard_Teachers" });
+                NavItems.Add(new NavItem { Title = "Fee Management", Icon = "CurrencyUsd", PageType = "AdminDashboard_FeeManagement" });
+                NavItems.Add(new NavItem { Title = "Results", Icon = "FormatListChecks", PageType = "AdminDashboard_Results" });
+                NavItems.Add(new NavItem { Title = "Salary", Icon = "BankTransfer", PageType = "AdminDashboard_Salary" });
+                NavItems.Add(new NavItem { Title = "Lesson Plans", Icon = "BookOpenPageVariant", PageType = "AdminDashboard_LessonPlans" });
+                NavItems.Add(new NavItem { Title = "Exam Schedule", Icon = "CalendarText", PageType = "Modal_ExamSchedule" });
                 NavItems.Add(new NavItem { Title = "Academic Year", Icon = "CalendarRange", PageType = "Modal_AcademicYear" });
+                NavItems.Add(new NavItem { Title = "Classes & Sections", Icon = "Sitemap", PageType = "Modal_ClassSections" });
                 NavItems.Add(new NavItem { Title = "Attendance", Icon = "CheckCircleOutline", PageType = "Modal_Attendance" });
+                NavItems.Add(new NavItem { Title = "Notices", Icon = "BulletinBoard", PageType = "Modal_Notices" });
+                NavItems.Add(new NavItem { Title = "Promotion", Icon = "ArrowUpBoldHexagonOutline", PageType = "Modal_Promotion" });
             }
             else if (_role == "Teacher")
             {
                 NavItems.Add(new NavItem { Title = "Home", Icon = "Home", PageType = "TeacherDashboard_Home" });
-                NavItems.Add(new NavItem { Title = "Attendance", Icon = "CalendarCheck", PageType = "TeacherDashboard_Attendance" });
+                
+                bool isIncharge = false;
+                try
+                {
+                    using var con = DatabaseHelper.OpenConnection();
+                    var cmd = new Microsoft.Data.SqlClient.SqlCommand(
+                        "SELECT COUNT(*) FROM dbo.SectionTable WHERE InchargeTeacherID = @ID AND IsActive = 1", con);
+                    cmd.Parameters.AddWithValue("@ID", _referenceId);
+                    isIncharge = Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+                }
+                catch { }
+
+                if (isIncharge)
+                {
+                    NavItems.Add(new NavItem { Title = "Attendance", Icon = "CalendarCheck", PageType = "TeacherDashboard_Attendance" });
+                }
+                
                 NavItems.Add(new NavItem { Title = "Results", Icon = "FormatListChecks", PageType = "TeacherDashboard_Results" });
                 NavItems.Add(new NavItem { Title = "Lesson Plan", Icon = "BookOpenPageVariant", PageType = "TeacherDashboard_LessonPlan" });
-                NavItems.Add(new NavItem { Title = "Promotion", Icon = "ArrowUpBoldHexagonOutline", PageType = "TeacherDashboard_Promotion" });
-                NavItems.Add(new NavItem { Title = "Fee Status", Icon = "CashMultiple", PageType = "TeacherDashboard_FeeStatus" });
+                
+                if (isIncharge)
+                {
+                    NavItems.Add(new NavItem { Title = "Fee Status", Icon = "CashMultiple", PageType = "TeacherDashboard_FeeStatus" });
+                }
+                
                 NavItems.Add(new NavItem { Title = "My Salary", Icon = "BankTransfer", PageType = "TeacherDashboard_Salary" });
                 NavItems.Add(new NavItem { Title = "Notices", Icon = "BulletinBoard", PageType = "TeacherDashboard_Notices" });
+                NavItems.Add(new NavItem { Title = "Exam Schedule", Icon = "CalendarText", PageType = "Modal_ExamSchedule" });
             }
             else if (_role == "Student")
             {
@@ -201,6 +251,7 @@ namespace School_Automation
                 NavItems.Add(new NavItem { Title = "My Fee Status", Icon = "CashMultiple", PageType = "StudentDashboard_Fee" });
                 NavItems.Add(new NavItem { Title = "Lesson Plan", Icon = "BookOpenPageVariant", PageType = "StudentDashboard_LessonPlan" });
                 NavItems.Add(new NavItem { Title = "Notices", Icon = "BulletinBoard", PageType = "StudentDashboard_Notices" });
+                NavItems.Add(new NavItem { Title = "Exam Schedule", Icon = "CalendarText", PageType = "Modal_ExamSchedule" });
             }
         }
 
@@ -218,11 +269,35 @@ namespace School_Automation
                 case "AdminDashboard_Teachers":
                     MainFrame.Navigate(new AdminDashboard("Teachers"));
                     break;
+                case "AdminDashboard_LessonPlans":
+                    MainFrame.Navigate(new AdminDashboard("LessonPlans"));
+                    break;
+                case "AdminDashboard_FeeManagement":
+                    MainFrame.Navigate(new AdminDashboard("FeeManagement"));
+                    break;
+                case "AdminDashboard_Results":
+                    MainFrame.Navigate(new AdminDashboard("Results"));
+                    break;
+                case "AdminDashboard_Salary":
+                    MainFrame.Navigate(new AdminDashboard("Salary"));
+                    break;
                 case "Modal_AcademicYear":
                     new AcademicYear().ShowDialog();
                     break;
+                case "Modal_ClassSections":
+                    new ClassSectionManagement().ShowDialog();
+                    break;
+                case "Modal_ExamSchedule":
+                    new ExamSchedule(_role).ShowDialog();
+                    break;
                 case "Modal_Attendance":
                     new AttendanceMarking().ShowDialog();
+                    break;
+                case "Modal_Notices":
+                    new NoticeManagement().ShowDialog();
+                    break;
+                case "Modal_Promotion":
+                    new StudentPromotion().ShowDialog();
                     break;
                 case "TeacherDashboard_Home":
                     MainFrame.Navigate(new TeacherDashboard(_referenceId, "Home"));
@@ -235,9 +310,6 @@ namespace School_Automation
                     break;
                 case "TeacherDashboard_LessonPlan":
                     MainFrame.Navigate(new TeacherDashboard(_referenceId, "LessonPlan"));
-                    break;
-                case "TeacherDashboard_Promotion":
-                    MainFrame.Navigate(new TeacherDashboard(_referenceId, "Promotion"));
                     break;
                 case "TeacherDashboard_FeeStatus":
                     MainFrame.Navigate(new TeacherDashboard(_referenceId, "FeeStatus"));
@@ -271,9 +343,16 @@ namespace School_Automation
 
         private void OnLogout(object? parameter)
         {
-            var landing = new LandingPage();
-            landing.Show();
-            this.Close();
+            _userId = 0;
+            _role = string.Empty;
+            CurrentUserName = string.Empty;
+            ProfileImageSource = string.Empty;
+            NavItems.Clear();
+
+            SidebarBorder.Visibility = Visibility.Collapsed;
+            TopBarBorder.Visibility = Visibility.Collapsed;
+
+            MainFrame.Navigate(new LandingPage());
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
@@ -283,3 +362,4 @@ namespace School_Automation
         }
     }
 }
+

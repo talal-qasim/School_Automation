@@ -15,5 +15,11 @@ public partial class LessonPlanDetailTable
 
     public string? Description { get; set; }
 
+    public string ProgressStatus { get; set; } = null!;
+
+    public DateOnly? CompletedOn { get; set; }
+
+    public string? CompletionNotes { get; set; }
+
     public virtual LessonPlanTable LessonPlan { get; set; } = null!;
 }

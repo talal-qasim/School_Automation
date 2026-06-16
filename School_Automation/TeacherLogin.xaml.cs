@@ -2,13 +2,12 @@ using System;
 using System.Windows;
 using Microsoft.Data.SqlClient;
 
+using System.Windows.Controls;
+
 namespace School_Automation
 {
-    public partial class TeacherLogin : Window
+    public partial class TeacherLogin : Page
     {
-        private string connectionString =
-            @"Server=LAPTOP-8NP4ITT7;Database=School_Automation;Integrated Security=True;TrustServerCertificate=True;";
-
         public TeacherLogin()
         {
             InitializeComponent();
@@ -32,70 +31,52 @@ namespace School_Automation
 
             try
             {
-                using (SqlConnection con = new SqlConnection(connectionString))
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+
+                string query = @"
+                    SELECT UserID, ReferenceID, PasswordHash
+                    FROM dbo.UserTable
+                    WHERE Username = @Username
+                    AND   Role     = 'Teacher'
+                    AND   IsActive = 1";
+
+                SqlCommand cmd = new SqlCommand(query, con);
+                cmd.Parameters.AddWithValue("@Username", username);
+
+                using SqlDataReader reader = cmd.ExecuteReader();
+                if (!reader.Read())
                 {
-                    con.Open();
-
-                    string query = @"
-            SELECT UserID, ReferenceID, PasswordHash
-            FROM dbo.UserTable
-            WHERE Username = @Username
-            AND   Role     = 'Teacher'
-            AND   IsActive = 1";
-
-                    SqlCommand cmd = new SqlCommand(query, con);
-                    cmd.Parameters.AddWithValue("@Username", username);
-
-                    SqlDataReader reader = cmd.ExecuteReader();
-
-                    if (reader.Read())
-                    {
-                        string storedHash =
-                            reader["PasswordHash"].ToString();
-
-                        // BCrypt verification
-                        bool isValid =
-                            BCrypt.Net.BCrypt.Verify(password, storedHash);
-
-                        if (isValid)
-                        {
-                            int userID =
-                                Convert.ToInt32(reader["UserID"]);
-
-                            reader.Close();
-
-                            MessageBox.Show(
-                                "Login successful!",
-                                "Welcome",
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Information);
-
-                            MainShell dashboard = new MainShell(userID, "Teacher");
-                            dashboard.Show();
-                            this.Close();
-                        }
-                        else
-                        {
-                            reader.Close();
-
-                            MessageBox.Show(
-                                "Incorrect password.",
-                                "Login Failed",
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Error);
-                        }
-                    }
-                    else
-                    {
-                        reader.Close();
-
-                        MessageBox.Show(
-                            "Username not found.",
-                            "Login Failed",
-                            MessageBoxButton.OK,
-                            MessageBoxImage.Error);
-                    }
+                    MessageBox.Show(
+                        "Invalid username or password.",
+                        "Login Failed", MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+                    return;
                 }
+
+                int userID = Convert.ToInt32(reader["UserID"]);
+                string storedHash = reader["PasswordHash"].ToString()!;
+                reader.Close();
+
+                if (!DatabaseHelper.VerifyPassword(password, storedHash))
+                {
+                    MessageBox.Show(
+                        "Incorrect password.",
+                        "Login Failed", MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+                    return;
+                }
+
+                if (DatabaseHelper.NeedsRehash(storedHash))
+                {
+                    SqlCommand updateCmd = new SqlCommand(
+                        "UPDATE dbo.UserTable SET PasswordHash = @Hash WHERE UserID = @ID", con);
+                    updateCmd.Parameters.AddWithValue("@Hash", DatabaseHelper.HashPassword(password));
+                    updateCmd.Parameters.AddWithValue("@ID", userID);
+                    updateCmd.ExecuteNonQuery();
+                }
+
+                if (Application.Current.MainWindow is MainShell mainShell)
+                    mainShell.Login(userID, "Teacher");
             }
             catch (Exception ex)
             {
@@ -109,9 +90,7 @@ namespace School_Automation
 
         private void btnBack_Click(object sender, RoutedEventArgs e)
         {
-            LandingPage landing = new LandingPage();
-            landing.Show();
-            this.Close();
+            this.NavigationService.Navigate(new LandingPage());
         }
         private void txtPassword_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
@@ -120,9 +99,7 @@ namespace School_Automation
         }
         private void btnChangePassword_Click(object sender, RoutedEventArgs e)
         {
-            ChangePassword cp = new ChangePassword("Teacher");
-            cp.Show();
-            this.Close();
+            this.NavigationService.Navigate(new ChangePassword("Teacher"));
         }
         private void txtConfirmPassword_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {

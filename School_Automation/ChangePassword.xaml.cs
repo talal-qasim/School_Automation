@@ -1,14 +1,13 @@
-﻿using System;
+using System;
 using System.Windows;
 using Microsoft.Data.SqlClient;
 
+using System.Windows.Controls;
+
 namespace School_Automation
 {
-    public partial class ChangePassword : Window
+    public partial class ChangePassword : Page
     {
-        private string connectionString =
-            @"Server=LAPTOP-8NP4ITT7;Database=School_Automation;Integrated Security=True;TrustServerCertificate=True;";
-
         private string _callerRole = "Landing";
 
         public ChangePassword(string callerRole = "Landing")
@@ -53,11 +52,7 @@ namespace School_Automation
 
             try
             {
-                using (SqlConnection con = new SqlConnection(connectionString))
-                {
-                    con.Open();
-
-                    // ── Step 1: Fetch stored hash for username ─────────────
+                using SqlConnection con = DatabaseHelper.OpenConnection();
                     string fetchQuery = @"
                         SELECT PasswordHash
                         FROM dbo.UserTable
@@ -112,7 +107,6 @@ namespace School_Automation
                         MessageBoxImage.Information);
 
                     NavigateBack();
-                }
             }
             catch (Exception ex)
             {
@@ -131,19 +125,18 @@ namespace School_Automation
             switch (_callerRole)
             {
                 case "Student":
-                    new StudentLogin().Show();
+                    this.NavigationService.Navigate(new StudentLogin());
                     break;
                 case "Teacher":
-                    new TeacherLogin().Show();
+                    this.NavigationService.Navigate(new TeacherLogin());
                     break;
                 case "Admin":
-                    new AdminLogin().Show();
+                    this.NavigationService.Navigate(new AdminLogin());
                     break;
                 default:
-                    new LandingPage().Show();
+                    this.NavigationService.Navigate(new LandingPage());
                     break;
             }
-            this.Close();
         }
         private void txtConfirmPassword_KeyDown(object sender,
     System.Windows.Input.KeyEventArgs e)

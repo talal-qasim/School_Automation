@@ -21,7 +21,11 @@ public partial class SalaryTable
 
     public int PaidByAdminId { get; set; }
 
+    public int? StructureId { get; set; }
+
     public virtual UserTable PaidByAdmin { get; set; } = null!;
+
+    public virtual TeacherSalaryStructure? Structure { get; set; }
 
     public virtual TeacherTable Teacher { get; set; } = null!;
 }

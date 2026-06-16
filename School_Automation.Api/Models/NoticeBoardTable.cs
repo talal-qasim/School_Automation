@@ -14,4 +14,18 @@ public partial class NoticeBoardTable
     public DateTime? PostedOn { get; set; }
 
     public bool? IsActive { get; set; }
+
+    public string? NoticeType { get; set; }
+
+    public int? ClassId { get; set; }
+
+    public int? SubjectId { get; set; }
+
+    public int? PostedById { get; set; }
+
+    public DateOnly? ExpiryDate { get; set; }
+
+    public int? SectionId { get; set; }
+
+    public virtual SectionTable? Section { get; set; }
 }

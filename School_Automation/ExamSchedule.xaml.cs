@@ -12,10 +12,25 @@ namespace School_Automation
 
         private List<ExamRow> scheduleRows = new List<ExamRow>();
 
-        public ExamSchedule()
+        private string _role;
+        public ExamSchedule(string role = "Admin")
         {
             InitializeComponent();
+            _role = role;
             LoadClasses();
+            
+            if (_role != "Admin")
+            {
+                // Disable editing controls
+                dpResultDate.IsEnabled = false;
+                dpExamDate.IsEnabled = false;
+                cmbSubject.IsEnabled = false;
+                chkIsOff.IsEnabled = false;
+                btnAddRow.Visibility = Visibility.Collapsed;
+                btnClear.Visibility = Visibility.Collapsed;
+                btnSaveDownload.Content = "?? Download PDF";
+                // We'll let btnSaveDownload handle just the PDF download for students/teachers
+            }
         }
 
         // ─── ExamRow Model ────────────────────────────────────────────────
@@ -76,10 +91,19 @@ namespace School_Automation
         private void cmbClass_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (cmbClass.SelectedValue != null)
+            {
                 LoadSubjects(Convert.ToInt32(cmbClass.SelectedValue));
+                LoadScheduleFromDB();
+            }
         }
 
         // ─── Off Day Checked ──────────────────────────────────────────────
+        
+        private void cmbSpell_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            LoadScheduleFromDB();
+        }
+
         private void chkIsOff_Checked(object sender, RoutedEventArgs e)
         {
             cmbSubject.IsEnabled = false;
@@ -149,6 +173,59 @@ namespace School_Automation
         }
 
         // ─── Refresh Grid ─────────────────────────────────────────────────
+        
+        private void LoadScheduleFromDB()
+        {
+            if (cmbClass.SelectedValue == null || cmbSpell.SelectedItem == null) return;
+            
+            try
+            {
+                int classID = Convert.ToInt32(cmbClass.SelectedValue);
+                string spellName = ((ComboBoxItem)cmbSpell.SelectedItem).Content.ToString();
+                int yearID = DatabaseHelper.GetActiveYearID();
+                
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+                string query = @"
+                    SELECT e.ExamDate, e.DayName, e.IsOff, e.ResultDeclareDate, s.SubjectName 
+                    FROM dbo.ExamScheduleTable e
+                    LEFT JOIN dbo.SubjectTable s ON e.SubjectID = s.SubjectID
+                    WHERE e.ClassID = @ClassID AND e.SpellName = @SpellName AND e.AcademicYearID = @YearID
+                    ORDER BY e.ExamDate";
+                
+                SqlCommand cmd = new SqlCommand(query, con);
+                cmd.Parameters.AddWithValue("@ClassID", classID);
+                cmd.Parameters.AddWithValue("@SpellName", spellName);
+                cmd.Parameters.AddWithValue("@YearID", yearID);
+                
+                SqlDataReader reader = cmd.ExecuteReader();
+                scheduleRows.Clear();
+                
+                while (reader.Read())
+                {
+                    DateTime examDate = Convert.ToDateTime(reader["ExamDate"]);
+                    bool isOff = Convert.ToBoolean(reader["IsOff"]);
+                    string subjectName = reader["SubjectName"] != DBNull.Value ? reader["SubjectName"].ToString() : (isOff ? "Off" : "");
+                    
+                    if (dpResultDate.SelectedDate == null && reader["ResultDeclareDate"] != DBNull.Value)
+                        dpResultDate.SelectedDate = Convert.ToDateTime(reader["ResultDeclareDate"]);
+                        
+                    scheduleRows.Add(new ExamRow
+                    {
+                        ExamDate = examDate.ToString("dd-MM-yyyy"),
+                        DayName = reader["DayName"].ToString(),
+                        SubjectName = subjectName,
+                        IsOff = isOff,
+                        IsOffDisplay = isOff ? "Yes" : "No"
+                    });
+                }
+                RefreshGrid();
+            }
+            catch (Exception ex)
+            {
+                // Just swallow for now
+            }
+        }
+
         private void RefreshGrid()
         {
             dgSchedule.ItemsSource = null;
@@ -195,30 +272,40 @@ namespace School_Automation
                 DateTime resultDate = dpResultDate.SelectedDate!.Value;
                 string resultDateStr = resultDate.ToString("dd-MM-yyyy");
 
-                using SqlConnection con = DatabaseHelper.OpenConnection();
-
-                foreach (ExamRow row in scheduleRows)
+                if (_role == "Admin")
                 {
-                    string query = @"
-                        INSERT INTO dbo.ExamScheduleTable
-                            (SpellName, ClassID, ExamDate, DayName,
-                             SubjectID, IsOff, ResultDeclareDate, AcademicYearID)
-                        VALUES
-                            (@SpellName, @ClassID, @ExamDate, @DayName,
-                             @SubjectID, @IsOff, @ResultDeclareDate, @AcademicYearID)";
+                    using SqlConnection con = DatabaseHelper.OpenConnection();
+                    
+                    // Delete existing first to prevent duplicates
+                    SqlCommand cmdDel = new SqlCommand("DELETE FROM dbo.ExamScheduleTable WHERE ClassID=@ClassID AND SpellName=@SpellName AND AcademicYearID=@YearID", con);
+                    cmdDel.Parameters.AddWithValue("@ClassID", classID);
+                    cmdDel.Parameters.AddWithValue("@SpellName", spellName);
+                    cmdDel.Parameters.AddWithValue("@YearID", yearID);
+                    cmdDel.ExecuteNonQuery();
 
-                    SqlCommand cmd = new SqlCommand(query, con);
-                    cmd.Parameters.AddWithValue("@SpellName", spellName);
-                    cmd.Parameters.AddWithValue("@ClassID", classID);
-                    cmd.Parameters.AddWithValue("@ExamDate",
-                        DateTime.ParseExact(row.ExamDate, "dd-MM-yyyy", null));
-                    cmd.Parameters.AddWithValue("@DayName", row.DayName);
-                    cmd.Parameters.AddWithValue("@SubjectID",
-                        row.SubjectID.HasValue ? (object)row.SubjectID.Value : DBNull.Value);
-                    cmd.Parameters.AddWithValue("@IsOff", row.IsOff);
-                    cmd.Parameters.AddWithValue("@ResultDeclareDate", resultDate);
-                    cmd.Parameters.AddWithValue("@AcademicYearID", yearID);
-                    cmd.ExecuteNonQuery();
+                    foreach (ExamRow row in scheduleRows)
+                    {
+                        string query = @"
+                            INSERT INTO dbo.ExamScheduleTable
+                                (SpellName, ClassID, ExamDate, DayName,
+                                 SubjectID, IsOff, ResultDeclareDate, AcademicYearID)
+                            VALUES
+                                (@SpellName, @ClassID, @ExamDate, @DayName,
+                                 @SubjectID, @IsOff, @ResultDeclareDate, @AcademicYearID)";
+
+                        SqlCommand cmd = new SqlCommand(query, con);
+                        cmd.Parameters.AddWithValue("@SpellName", spellName);
+                        cmd.Parameters.AddWithValue("@ClassID", classID);
+                        cmd.Parameters.AddWithValue("@ExamDate",
+                            DateTime.ParseExact(row.ExamDate, "dd-MM-yyyy", null));
+                        cmd.Parameters.AddWithValue("@DayName", row.DayName);
+                        cmd.Parameters.AddWithValue("@SubjectID",
+                            row.SubjectID.HasValue ? (object)row.SubjectID.Value : DBNull.Value);
+                        cmd.Parameters.AddWithValue("@IsOff", row.IsOff);
+                        cmd.Parameters.AddWithValue("@ResultDeclareDate", resultDate);
+                        cmd.Parameters.AddWithValue("@AcademicYearID", yearID);
+                        cmd.ExecuteNonQuery();
+                    }
                 }
 
                 // ── Generate PDF ──────────────────────────────────────────

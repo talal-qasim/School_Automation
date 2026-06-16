@@ -32,4 +32,6 @@ public partial class UserTable
     public virtual ICollection<ResultTable> ResultTables { get; set; } = new List<ResultTable>();
 
     public virtual ICollection<SalaryTable> SalaryTables { get; set; } = new List<SalaryTable>();
+
+    public virtual ICollection<RoleTable> Roles { get; set; } = new List<RoleTable>();
 }

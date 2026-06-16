@@ -282,6 +282,34 @@ erDiagram
 
 ---
 
+## Phase 2 delta (sections, registration numbers, fee ledger, assessments) — APPLIED
+
+Script: `scripts/Phase2_Delta_Sections_Reg_Ledger.sql` (idempotent). Adds:
+
+| Object | Notes |
+|--------|-------|
+| `SectionTable` | `SectionID` PK, `ClassID` FK, `SectionName`, `InchargeTeacherID` FK (one section per teacher), `IsActive` |
+| `ClassTable.ClassCode` | wing+class code, e.g. `PRI01`; used in registration numbers |
+| `StudentTable.RegistrationNumber` | permanent login username, `QAS-{ClassCode}-{AdmYear}-{Seq4}` |
+| `EnrollmentTable.SectionID` / `LeftOn` / `LeftReason` | section placement + struck-off bookkeeping |
+| `TeacherAssignmentTable.SectionID` | subject taught to a section; unique now `(TeacherID,ClassID,SubjectID,SectionID,YearID)` |
+| `FeeLedgerTable` | monthly charge: `BaseFee`,`ConcessionAmount`,`Fine`,`NetPayable`(persisted),`AmountPaid`,`Status`; unique `(EnrollmentID,FeeType,MonthName,YearLabel)` |
+| `FeePaymentTable.LedgerID` | links payment→ledger; one-payment-per-month unique **removed** (partial payments) |
+| `ResultTable.AssessmentType`/`MonthName`/`ReturnReason` | Monthly Test vs Spell; unique now includes AssessmentType+MonthName |
+| `ResultRemarks.AssessmentType`/`MonthName` | per assessment |
+| `LessonPlanTable.SectionID`/`ReturnReason`, `NoticeBoardTable.SectionID` | section scoping |
+| `FeeSettingsTable.SetByAdminID` | audit |
+| ~~`FeeRecordTable`~~ | dropped (was empty/broken) |
+
+### Conventions established with this delta
+- **Identity vs year:** `StudentTable.RegistrationNumber` (permanent, login) vs `EnrollmentTable.RollNumber` (per section, per year).
+- **Current students** = students with an `Active` enrollment in the active year (struck-off → `EnrollmentTable.Status='StruckOff'` + `LeftOn`/`LeftReason`, excluded from current views, retained in history).
+- **Incharge** lives on `SectionTable.InchargeTeacherID` (section-level). Legacy `TeacherTable.InchargeClassID` is deprecated.
+- **Promotion** = next-year: bulk-create new enrollments for the next year/section; record in `PromotionHistoryTable`.
+- **Fees:** `FeeLedgerTable` is the charge ledger; `FeePaymentTable` records each (possibly partial) payment against a ledger row.
+
+---
+
 ## Maintenance
 
 When schema or queries change:

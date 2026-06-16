@@ -33,7 +33,15 @@ public partial class TeacherTable
 
     public string? Cvpath { get; set; }
 
+    public string? PhotoPath { get; set; }
+
+    public string? SubjectSpecialization { get; set; }
+
+    public int? InchargeClassId { get; set; }
+
     public virtual ICollection<AttendanceTable> AttendanceTables { get; set; } = new List<AttendanceTable>();
+
+    public virtual ClassTable? InchargeClass { get; set; }
 
     public virtual ICollection<LessonPlanTable> LessonPlanTables { get; set; } = new List<LessonPlanTable>();
 
@@ -43,5 +51,9 @@ public partial class TeacherTable
 
     public virtual ICollection<SalaryTable> SalaryTables { get; set; } = new List<SalaryTable>();
 
+    public virtual SectionTable? SectionTable { get; set; }
+
     public virtual ICollection<TeacherAssignmentTable> TeacherAssignmentTables { get; set; } = new List<TeacherAssignmentTable>();
+
+    public virtual ICollection<TeacherSalaryStructure> TeacherSalaryStructures { get; set; } = new List<TeacherSalaryStructure>();
 }

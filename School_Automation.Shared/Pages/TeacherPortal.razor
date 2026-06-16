@@ -1,0 +1,40 @@
+@page "/teacher"
+@inject SchoolApiClient Api
+
+<h3>Teacher Portal</h3>
+
+@if (!Api.IsLoggedIn)
+{
+    <p>Please <a href="/login">sign in</a> first.</p>
+}
+else if (stats == null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <div class="stats-grid">
+        <div><strong>Section students:</strong> @stats.TotalStudents</div>
+        <div><strong>Section incharge:</strong> @(stats.IsSectionIncharge ? "Yes" : "No")</div>
+        <div><strong>Pending lesson plans:</strong> @stats.ActiveLessonPlans</div>
+        <div><strong>Draft results:</strong> @stats.ExamsToGrade</div>
+    </div>
+}
+
+@code {
+    TeacherStats? stats;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Api.IsLoggedIn) return;
+        stats = await Api.GetAsync<TeacherStats>("api/dashboard/teacher-stats");
+    }
+
+    class TeacherStats
+    {
+        public int TotalStudents { get; set; }
+        public bool IsSectionIncharge { get; set; }
+        public int ActiveLessonPlans { get; set; }
+        public int ExamsToGrade { get; set; }
+    }
+}

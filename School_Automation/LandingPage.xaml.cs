@@ -1,8 +1,10 @@
-﻿using System.Windows;
+using System.Windows;
+
+using System.Windows.Controls;
 
 namespace School_Automation
 {
-    public partial class LandingPage : Window
+    public partial class LandingPage : Page
     {
         public LandingPage()
         {
@@ -11,27 +13,22 @@ namespace School_Automation
 
         private void btnStudent_Click(object sender, RoutedEventArgs e)
         {
-            StudentLogin studentForm = new StudentLogin();
-            studentForm.Show();
+            this.NavigationService.Navigate(new StudentLogin());
         }
 
         private void btnTeacher_Click(object sender, RoutedEventArgs e)
         {
-            TeacherLogin teacherForm = new TeacherLogin();
-            teacherForm.Show();
+            this.NavigationService.Navigate(new TeacherLogin());
         }
 
         private void btnAdmin_Click(object sender, RoutedEventArgs e)
         {
-            AdminLogin adminLogin = new AdminLogin();
-            adminLogin.Show();
+            this.NavigationService.Navigate(new AdminLogin());
         }
 
         private void btnChangePassword_Click(object sender, RoutedEventArgs e)
         {
-            ChangePassword changePassword = new ChangePassword();
-            changePassword.Show();
-            this.Close();
+            this.NavigationService.Navigate(new ChangePassword());
         }
     }
 }

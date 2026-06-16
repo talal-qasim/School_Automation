@@ -10,6 +10,10 @@
         FontFamily="{DynamicResource MaterialDesignFont}"
         Title="Student Dashboard">
 
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Page.Resources>
+
     <materialDesign:TransitioningContent OpeningEffect="{materialDesign:TransitionEffect FadeIn, Duration=0:0:0.4}">
         <Border Background="{StaticResource AppPanelColor}" CornerRadius="10"
                 BorderBrush="{StaticResource AppBorderColor}" BorderThickness="1" Margin="10">
@@ -325,21 +329,33 @@
                                   HeadersVisibility="Column"
                                   BorderBrush="#E0DEEB"
                                   BorderThickness="1"
-                                  RowHeight="34" FontSize="12">
+                                  RowHeight="40" FontSize="12" ItemsSource="{Binding}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Month"
-                                    Binding="{Binding Month}" Width="100"/>
-                                <DataGridTextColumn Header="Year"
-                                    Binding="{Binding Year}" Width="80"/>
-                                <DataGridTextColumn Header="Amount Paid"
-                                    Binding="{Binding AmountPaid}"
-                                    Width="120"/>
-                                <DataGridTextColumn Header="Payment Date"
-                                    Binding="{Binding PaymentDate}"
-                                    Width="130"/>
-                                <DataGridTextColumn Header="Receipt No"
-                                    Binding="{Binding ReceiptNumber}"
-                                    Width="160"/>
+                                <DataGridTextColumn Header="Month" Binding="{Binding Month}" Width="100"/>
+                                <DataGridTextColumn Header="Base Fee" Binding="{Binding BaseFee}" Width="80"/>
+                                <DataGridTextColumn Header="Concession" Binding="{Binding Concession}" Width="80"/>
+                                <DataGridTextColumn Header="Fine" Binding="{Binding Fine}" Width="80"/>
+                                <DataGridTextColumn Header="Total Due" Binding="{Binding TotalDue}" Width="80"/>
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="100">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="Green"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Status}" Value="Pending">
+                                                    <Setter Property="Foreground" Value="Red"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTemplateColumn Header="Action" Width="140">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding ActionText}" Click="btnDownloadFeePdf_Click" 
+                                                    Style="{StaticResource MaterialDesignOutlinedButton}" Height="28" Padding="8,0" FontSize="11"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
 
@@ -391,30 +407,46 @@
                                       SelectionChanged="cmbLessonSubject_SelectionChanged"/>
                         </StackPanel>
 
-                        <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgLessonPlan"
-                                  Grid.Row="2"
-                                  AutoGenerateColumns="False"
-                                  IsReadOnly="True"
-                                  GridLinesVisibility="Horizontal"
-                                  HeadersVisibility="Column"
-                                  BorderBrush="#E0DEEB"
-                                  BorderThickness="1"
-                                  RowHeight="34" FontSize="12">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Date"
-                                    Binding="{Binding LessonDate}"
-                                    Width="120"/>
-                                <DataGridTextColumn Header="Subject"
-                                    Binding="{Binding SubjectName}"
-                                    Width="150"/>
-                                <DataGridTextColumn Header="Topic"
-                                    Binding="{Binding Topic}"
-                                    Width="200"/>
-                                <DataGridTextColumn Header="Description"
-                                    Binding="{Binding Description}"
-                                    Width="300"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <TabControl Style="{StaticResource MaterialDesignTabControl}" Grid.Row="2" Background="Transparent" BorderThickness="0">
+                            <TabItem Header="What We Will Learn">
+                                <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgLessonPlanFuture"
+                                          AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column" BorderBrush="#E0DEEB" BorderThickness="1" RowHeight="34" FontSize="12">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Date" Binding="{Binding LessonDate}" Width="100"/>
+                                        <DataGridTextColumn Header="Subject" Binding="{Binding SubjectName}" Width="120"/>
+                                        <DataGridTextColumn Header="Topic" Binding="{Binding Topic}" Width="150"/>
+                                        <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="200"/>
+                                        <DataGridTextColumn Header="Status" Binding="{Binding ProgressStatus}" Width="100"/>
+                                        <DataGridTemplateColumn Header="Attachment" Width="100">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Button Content="Preview" Style="{StaticResource MaterialDesignFlatButton}" Foreground="#3C3489" Click="btnPreviewPdf_Click" Visibility="{Binding HasAttachment, Converter={StaticResource BoolToVis}}"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+                            <TabItem Header="What We Have Learnt">
+                                <DataGrid Style="{StaticResource MaterialDesignDataGrid}" x:Name="dgLessonPlanPast"
+                                          AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column" BorderBrush="#E0DEEB" BorderThickness="1" RowHeight="34" FontSize="12">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Date" Binding="{Binding LessonDate}" Width="100"/>
+                                        <DataGridTextColumn Header="Subject" Binding="{Binding SubjectName}" Width="120"/>
+                                        <DataGridTextColumn Header="Topic" Binding="{Binding Topic}" Width="150"/>
+                                        <DataGridTextColumn Header="Completed On" Binding="{Binding CompletedOn}" Width="100"/>
+                                        <DataGridTextColumn Header="Status" Binding="{Binding ProgressStatus}" Width="100"/>
+                                        <DataGridTemplateColumn Header="Attachment" Width="100">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Button Content="Download" Style="{StaticResource MaterialDesignFlatButton}" Foreground="#3C3489" Click="btnDownloadPdf_Click" Visibility="{Binding HasAttachment, Converter={StaticResource BoolToVis}}"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+                        </TabControl>
 
                     </Grid>
 

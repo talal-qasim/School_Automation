@@ -12,10 +12,7 @@ namespace School_Automation.Api.Controllers
     {
         private readonly SchoolContext _context;
 
-        public FeeController(SchoolContext context)
-        {
-            _context = context;
-        }
+        public FeeController(SchoolContext context) => _context = context;
 
         private int? GetReferenceId()
         {
@@ -28,47 +25,34 @@ namespace School_Automation.Api.Controllers
         public async Task<IActionResult> GetStudentFeeStatus()
         {
             var studentId = GetReferenceId();
-            if (studentId == null) return Unauthorized("Student reference ID missing.");
+            if (studentId == null) return Unauthorized();
 
-            var currentYear = await _context.AcademicYearTables.FirstOrDefaultAsync(y => y.IsActive == true);
-            var yearId = currentYear?.YearId ?? 0;
+            var yearId = await _context.AcademicYearTables
+                .Where(y => y.IsActive == true).Select(y => y.YearId).FirstOrDefaultAsync();
 
             var enrollment = await _context.EnrollmentTables
-                .Include(e => e.Class)
-                .ThenInclude(c => c.FeeStructureTables)
-                .FirstOrDefaultAsync(e => e.StudentId == studentId && e.AcademicYearId == yearId);
+                .FirstOrDefaultAsync(e => e.StudentId == studentId && e.AcademicYearId == yearId && e.Status == "Active");
 
             if (enrollment == null)
-            {
-                return Ok(new { CurrentBalance = 0, Records = new List<object>() });
-            }
+                return Ok(new { CurrentBalance = 0m, Records = Array.Empty<object>() });
 
-            var feePayments = await _context.FeePaymentTables
-                .Where(f => f.EnrollmentId == enrollment.EnrollmentId)
-                .OrderByDescending(f => f.Year).ThenByDescending(f => f.Month)
+            var ledgers = await _context.FeeLedgerTables
+                .Where(l => l.EnrollmentId == enrollment.EnrollmentId)
+                .OrderByDescending(l => l.LedgerId)
                 .ToListAsync();
 
-            var records = feePayments.Select(f => new
-            {
-                Month = f.Month,
-                Year = f.Year,
-                AmountPaid = $"Rs. {f.AmountPaid}",
-                PaymentDate = "N/A", // Not stored in schema exactly, or could be CreatedOn if existed
-                ReceiptNo = f.ReceiptNumber,
-                Status = "Paid"
-            }).ToList();
+            decimal balance = ledgers.Sum(l => (l.NetPayable ?? 0) - l.AmountPaid);
 
-            // Calculate current balance based on fee structure
-            var feeStructure = enrollment.Class?.FeeStructureTables?.FirstOrDefault(f => f.YearId == yearId);
-            decimal currentBalance = feeStructure != null ? feeStructure.MonthlyFee : 0m;
-            // Simplified logic: Assume current month is pending if not in records
-            
-            return Ok(new
+            var records = ledgers.Select(l => new
             {
-                CurrentBalance = currentBalance,
-                Records = records
+                Month = l.MonthName,
+                FeeType = l.FeeType,
+                AmountDue = (l.NetPayable ?? 0) - l.AmountPaid,
+                AmountPaid = l.AmountPaid,
+                Status = l.Status
             });
-        }
 
+            return Ok(new { CurrentBalance = balance, Records = records });
+        }
     }
 }

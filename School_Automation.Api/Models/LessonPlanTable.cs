@@ -21,9 +21,25 @@ public partial class LessonPlanTable
 
     public DateTime? CreatedOn { get; set; }
 
+    public string? FilePath { get; set; }
+
+    public int? InchargeApprovedBy { get; set; }
+
+    public DateTime? InchargeApprovedOn { get; set; }
+
+    public int? AdminApprovedBy { get; set; }
+
+    public DateTime? AdminApprovedOn { get; set; }
+
+    public int? SectionId { get; set; }
+
+    public string? ReturnReason { get; set; }
+
     public virtual ClassTable Class { get; set; } = null!;
 
     public virtual ICollection<LessonPlanDetailTable> LessonPlanDetailTables { get; set; } = new List<LessonPlanDetailTable>();
+
+    public virtual SectionTable? Section { get; set; }
 
     public virtual SubjectTable Subject { get; set; } = null!;
 

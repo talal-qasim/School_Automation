@@ -1,3 +1,7 @@
 <Solution>
   <Project Path="School_Automation/School_Automation.csproj" />
+  <Project Path="School_Automation.Api/School_Automation.Api.csproj" />
+  <Project Path="School_Automation.Shared/School_Automation.Shared.csproj" />
+  <Project Path="School_Automation.WebApp/School_Automation.WebApp.csproj" />
+  <Project Path="School_Automation.Mobile/School_Automation.Mobile.csproj" />
 </Solution>

@@ -2,9 +2,11 @@ using System;
 using System.Windows;
 using Microsoft.Data.SqlClient;
 
+using System.Windows.Controls;
+
 namespace School_Automation
 {
-    public partial class AdminLogin : Window
+    public partial class AdminLogin : Page
     {
         public AdminLogin()
         {
@@ -67,9 +69,10 @@ namespace School_Automation
 
                 DatabaseHelper.CurrentAdminUserId = userID;
 
-                MainShell dashboard = new MainShell(userID, "Admin");
-                dashboard.Show();
-                this.Close();
+                if (Application.Current.MainWindow is MainShell mainShell)
+                {
+                    mainShell.Login(userID, "Admin");
+                }
             }
             catch (Exception ex)
             {
@@ -80,9 +83,7 @@ namespace School_Automation
 
         private void btnBack_Click(object sender, RoutedEventArgs e)
         {
-            LandingPage landing = new LandingPage();
-            landing.Show();
-            Close();
+            this.NavigationService.Navigate(new LandingPage());
         }
         private void txtPassword_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
@@ -91,9 +92,7 @@ namespace School_Automation
         }
         private void btnChangePassword_Click(object sender, RoutedEventArgs e)
         {
-            ChangePassword cp = new ChangePassword("Admin");
-            cp.Show();
-            this.Close();
+            this.NavigationService.Navigate(new ChangePassword("Admin"));
         }
         private void txtConfirmPassword_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {

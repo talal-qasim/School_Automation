@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using School_Automation.Api.Models;
-using System.Security.Claims;
 
 namespace School_Automation.Api.Controllers
 {
@@ -13,10 +12,7 @@ namespace School_Automation.Api.Controllers
     {
         private readonly SchoolContext _context;
 
-        public DashboardController(SchoolContext context)
-        {
-            _context = context;
-        }
+        public DashboardController(SchoolContext context) => _context = context;
 
         private int? GetReferenceId()
         {
@@ -29,36 +25,44 @@ namespace School_Automation.Api.Controllers
         public async Task<IActionResult> GetStudentStats()
         {
             var studentId = GetReferenceId();
-            if (studentId == null) return Unauthorized("Student reference ID missing.");
+            if (studentId == null) return Unauthorized();
 
-            // Find current academic year (assuming the latest one or active one)
-            var currentYear = await _context.AcademicYearTables.FirstOrDefaultAsync(y => y.IsActive == true);
-            var yearId = currentYear?.YearId ?? 0;
+            var yearId = await _context.AcademicYearTables
+                .Where(y => y.IsActive == true).Select(y => y.YearId).FirstOrDefaultAsync();
 
             var enrollment = await _context.EnrollmentTables
                 .Include(e => e.Class)
-                .FirstOrDefaultAsync(e => e.StudentId == studentId && e.AcademicYearId == yearId);
+                .FirstOrDefaultAsync(e => e.StudentId == studentId && e.AcademicYearId == yearId && e.Status == "Active");
 
             if (enrollment == null)
-            {
                 return Ok(new { Attendance = 0, UpcomingExams = 0, UnreadNotices = 0, ClassName = "Not Enrolled" });
-            }
 
-            var totalClasses = await _context.AttendanceTables.CountAsync(a => a.EnrollmentId == enrollment.EnrollmentId);
-            var presentClasses = await _context.AttendanceTables.CountAsync(a => a.EnrollmentId == enrollment.EnrollmentId && a.Status == "Present");
-            var attendancePercentage = totalClasses > 0 ? (int)Math.Round((double)presentClasses / totalClasses * 100) : 100;
+            var total = await _context.AttendanceTables.CountAsync(a => a.EnrollmentId == enrollment.EnrollmentId);
+            var present = await _context.AttendanceTables.CountAsync(a => a.EnrollmentId == enrollment.EnrollmentId && a.Status == "Present");
+            int attPct = total > 0 ? (int)Math.Round(present * 100.0 / total) : 100;
 
-            var upcomingExams = await _context.ExamScheduleTables
+            var exams = await _context.ExamScheduleTables
                 .CountAsync(e => e.ClassId == enrollment.ClassId && e.AcademicYearId == yearId);
 
-            var unreadNotices = await _context.NoticeBoardTables.CountAsync(n => n.IsActive == true);
+            var notices = await _context.NoticeBoardTables.CountAsync(n =>
+                n.IsActive == true && (
+                    n.NoticeType == "All"
+                    || (n.NoticeType == "Class" && n.ClassId == enrollment.ClassId)
+                    || (n.NoticeType == "Section" && n.SectionId == enrollment.SectionId)));
+
+            decimal feeDue = await _context.FeeLedgerTables
+                .Where(l => l.EnrollmentId == enrollment.EnrollmentId && l.Status != "Paid")
+                .Select(l => (l.NetPayable ?? 0) - l.AmountPaid)
+                .DefaultIfEmpty(0m)
+                .SumAsync();
 
             return Ok(new
             {
-                Attendance = attendancePercentage,
-                UpcomingExams = upcomingExams,
-                UnreadNotices = unreadNotices,
-                ClassName = enrollment.Class.ClassName
+                Attendance = attPct,
+                UpcomingExams = exams,
+                UnreadNotices = notices,
+                ClassName = enrollment.Class.ClassName,
+                FeeDue = feeDue
             });
         }
 
@@ -67,36 +71,34 @@ namespace School_Automation.Api.Controllers
         public async Task<IActionResult> GetTeacherStats()
         {
             var teacherId = GetReferenceId();
-            if (teacherId == null) return Unauthorized("Teacher reference ID missing.");
+            if (teacherId == null) return Unauthorized();
 
-            var currentYear = await _context.AcademicYearTables.FirstOrDefaultAsync(y => y.IsActive == true);
-            var yearId = currentYear?.YearId ?? 0;
+            var yearId = await _context.AcademicYearTables
+                .Where(y => y.IsActive == true).Select(y => y.YearId).FirstOrDefaultAsync();
 
-            var assignments = await _context.TeacherAssignmentTables
-                .Where(t => t.TeacherId == teacherId && t.YearId == yearId)
-                .Select(t => t.ClassId)
-                .Distinct()
-                .ToListAsync();
+            var sectionId = await _context.SectionTables
+                .Where(s => s.InchargeTeacherId == teacherId && s.IsActive == true)
+                .Select(s => s.SectionId).FirstOrDefaultAsync();
 
             int totalStudents = 0;
-            if (assignments.Any())
+            if (sectionId > 0)
             {
-                totalStudents = await _context.EnrollmentTables
-                    .CountAsync(e => assignments.Contains(e.ClassId) && e.AcademicYearId == yearId);
+                totalStudents = await _context.EnrollmentTables.CountAsync(e =>
+                    e.SectionId == sectionId && e.AcademicYearId == yearId && e.Status == "Active");
             }
 
-            var activeLessonPlans = await _context.LessonPlanTables
+            var pendingLP = await _context.LessonPlanTables
                 .CountAsync(l => l.TeacherId == teacherId && l.Status == "Pending");
 
-            // Mock exams to grade logic for now (could count Pending Results)
-            var examsToGrade = await _context.ResultTables
-                .CountAsync(r => r.EnteredByTeacherId == teacherId && r.Status == "Pending");
+            var draftResults = await _context.ResultTables
+                .CountAsync(r => r.EnteredByTeacherId == teacherId && r.Status == "Draft");
 
             return Ok(new
             {
                 TotalStudents = totalStudents,
-                ActiveLessonPlans = activeLessonPlans,
-                ExamsToGrade = examsToGrade
+                IsSectionIncharge = sectionId > 0,
+                ActiveLessonPlans = pendingLP,
+                ExamsToGrade = draftResults
             });
         }
     }

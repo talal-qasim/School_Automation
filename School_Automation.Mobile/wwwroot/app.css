@@ -1,0 +1,6 @@
+body { font-family: Segoe UI, sans-serif; margin: 16px; }
+.login-form input { width: 100%; padding: 8px; margin-bottom: 8px; box-sizing: border-box; }
+.btn { padding: 8px 16px; cursor: pointer; }
+.btn-primary { background: #3C3489; color: white; border: none; }
+.stats-grid div { margin-bottom: 8px; }
+.text-danger { color: #dc2626; }

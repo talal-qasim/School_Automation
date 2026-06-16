@@ -30,14 +30,20 @@ namespace School_Automation.Api.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
-            var user = await _context.UserTables.FirstOrDefaultAsync(u => u.Username == request.Username);
-            
+            var user = await _context.UserTables
+                .FirstOrDefaultAsync(u => u.Username == request.Username && u.IsActive == true);
+
             if (user == null)
             {
                 return Unauthorized(new { message = "Invalid username or password." });
             }
 
-            // Verify BCrypt hash
+            if (string.IsNullOrEmpty(user.PasswordHash))
+            {
+                return Unauthorized(new { message = "Invalid username or password." });
+            }
+
+            // Verify BCrypt hash (with legacy plaintext fallback)
             bool isPasswordValid = false;
             if (user.PasswordHash.StartsWith("$2"))
             {

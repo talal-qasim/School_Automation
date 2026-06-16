@@ -68,7 +68,21 @@ Use `BCrypt.Net-Next` for `UserTable.PasswordHash` on admin login and approval f
 
 ---
 
-## 7. Same-Year Promotion Handling
+## 8. Sections, Registration Numbers, Fee Ledger, Monthly Assessments (Phase 2 delta)
+### Decision
+- **Sections** are first-class (`SectionTable`); incharge, roll numbers, attendance, results, lesson plans, and section notices are section-scoped.
+- **Two identifiers:** permanent `StudentTable.RegistrationNumber` (`QAS-{ClassCode}-{AdmYear}-{Seq4}`) used as the login username, and a yearly per-section `EnrollmentTable.RollNumber`.
+- **Fees** use a per-month charge ledger (`FeeLedgerTable`) plus payment rows (`FeePaymentTable`, partial payments allowed) with a running balance. The broken `FeeRecordTable`/`FeeHelper` approach is retired.
+- **Results** are generalized to assessments via `ResultTable.AssessmentType` (`First Spell`/`Final Spell`/`Monthly Test`) + `MonthName`; monthly tests are separate from spells.
+- **Promotion** moves to next-year bulk promotion (deselect held-back; struck-off retained in history).
+
+### Rationale
+- Matches the QAS plan: multi-section classes, partial fee collection, year-over-year history, monthly assessments, and a permanent student identity that survives promotion.
+- Supersedes the earlier same-year promotion note (#7) for the QAS rollout.
+
+---
+
+## 7. Same-Year Promotion Handling (superseded by #8 for QAS rollout)
 ### Decision
 `StudentPromotion` records a row in `PromotionTable` and updates the existing active `EnrollmentTable.ClassID` to the next class for the active academic year.
 

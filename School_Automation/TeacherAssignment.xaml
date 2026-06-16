@@ -56,14 +56,28 @@
                                       SelectionChanged="cmbClass_SelectionChanged"/>
                         </StackPanel>
 
-                        <!-- Subject -->
+                        <!-- Section -->
                         <StackPanel Grid.Column="4">
+                            <TextBlock Text="Select Section *"
+                                       FontSize="12" Foreground="#555"
+                                       Margin="0,0,0,5"/>
+                            <ComboBox x:Name="cmbSection" Height="36"/>
+                        </StackPanel>
+
+                    </Grid>
+
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Subject -->
+                        <StackPanel Grid.Column="0">
                             <TextBlock Text="Select Subject *"
                                        FontSize="12" Foreground="#555"
                                        Margin="0,0,0,5"/>
                             <ComboBox x:Name="cmbSubject" Height="36"/>
                         </StackPanel>
-
                     </Grid>
 
                     <!-- Add Button -->
@@ -111,9 +125,11 @@
                         <DataGridTextColumn Header="Teacher"
                             Binding="{Binding TeacherName}" Width="160"/>
                         <DataGridTextColumn Header="Class"
-                            Binding="{Binding ClassName}" Width="100"/>
+                            Binding="{Binding ClassName}" Width="90"/>
+                        <DataGridTextColumn Header="Section"
+                            Binding="{Binding SectionName}" Width="80"/>
                         <DataGridTextColumn Header="Subject"
-                            Binding="{Binding SubjectName}" Width="140"/>
+                            Binding="{Binding SubjectName}" Width="120"/>
                         <DataGridTextColumn Header="Academic Year"
                             Binding="{Binding YearName}" Width="120"/>
 

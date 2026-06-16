@@ -13,6 +13,8 @@ public partial class FeeStructureTable
 
     public int YearId { get; set; }
 
+    public decimal AdmissionFee { get; set; }
+
     public virtual ClassTable Class { get; set; } = null!;
 
     public virtual AcademicYearTable Year { get; set; } = null!;

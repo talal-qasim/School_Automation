@@ -12,6 +12,9 @@ namespace School_Automation
     {
         private readonly int _teacherID;
         private int _yearID;
+        private int? _inchargeClassID = null;
+        private int? _inchargeSectionID = null;
+        private string _inchargeSectionLabel = "";
         private int? _currentLessonPlanID;
 
         private readonly ObservableCollection<AttendanceRow> _attRows = new();
@@ -43,11 +46,6 @@ namespace School_Automation
                     pnlLessonPlan.Visibility = Visibility.Visible;
                     LoadAssignedClasses(cmbLPClass);
                     break;
-                case "Promotion":
-                    HideAllPanels();
-                    pnlPromotion.Visibility = Visibility.Visible;
-                    LoadAssignedClasses(cmbPromClass);
-                    break;
                 case "FeeStatus":
                     HideAllPanels();
                     pnlFeeStatus.Visibility = Visibility.Visible;
@@ -77,7 +75,6 @@ namespace School_Automation
             pnlAttendance.Visibility = Visibility.Collapsed;
             pnlResults.Visibility = Visibility.Collapsed;
             pnlLessonPlan.Visibility = Visibility.Collapsed;
-            pnlPromotion.Visibility = Visibility.Collapsed;
             pnlFeeStatus.Visibility = Visibility.Collapsed;
             pnlSalary.Visibility = Visibility.Collapsed;
             pnlNotices.Visibility = Visibility.Collapsed;
@@ -95,16 +92,33 @@ namespace School_Automation
                     WHERE TeacherID = @ID", con);
                 cmd.Parameters.AddWithValue("@ID", _teacherID);
 
-                using SqlDataReader reader = cmd.ExecuteReader();
-                if (reader.Read())
+                using (SqlDataReader reader = cmd.ExecuteReader())
                 {
-                    string name = reader["FullName"].ToString()!;
-                    string qualification = reader["Qualification"].ToString()!;
+                    if (reader.Read())
+                    {
+                        string name = reader["FullName"].ToString()!;
+                        string qualification = reader["Qualification"].ToString()!;
+                        txtWelcome.Text = $"Welcome, {name}!";
+                        txtTeacherInfo.Text = $"Qualification: {qualification}";
+                    }
+                }
 
-                    // Sidebar elements removed
-
-                    txtWelcome.Text = $"Welcome, {name}!";
-                    txtTeacherInfo.Text = $"Qualification: {qualification}";
+                // Incharge is now section-level (SectionTable.InchargeTeacherID), not TeacherTable.InchargeClassID.
+                SqlCommand secCmd = new SqlCommand(@"
+                    SELECT TOP 1 sec.SectionID, sec.ClassID,
+                           c.ClassName + ' - ' + sec.SectionName AS Label
+                    FROM dbo.SectionTable sec
+                    INNER JOIN dbo.ClassTable c ON sec.ClassID = c.ClassID
+                    WHERE sec.InchargeTeacherID = @ID AND sec.IsActive = 1", con);
+                secCmd.Parameters.AddWithValue("@ID", _teacherID);
+                using (SqlDataReader sr = secCmd.ExecuteReader())
+                {
+                    if (sr.Read())
+                    {
+                        _inchargeSectionID = Convert.ToInt32(sr["SectionID"]);
+                        _inchargeClassID = Convert.ToInt32(sr["ClassID"]);
+                        _inchargeSectionLabel = sr["Label"].ToString()!;
+                    }
                 }
             }
             catch (Exception ex)
@@ -202,20 +216,43 @@ namespace School_Automation
             try
             {
                 using SqlConnection con = DatabaseHelper.OpenConnection();
-                SqlDataAdapter da = new SqlDataAdapter(@"
-                    SELECT DISTINCT c.ClassID, c.ClassName
-                    FROM dbo.TeacherAssignmentTable ta
-                    JOIN dbo.ClassTable c ON ta.ClassID = c.ClassID
-                    WHERE ta.TeacherID = @TeacherID
-                    AND   ta.YearID    = @YearID
-                    ORDER BY c.ClassName", con);
-                da.SelectCommand!.Parameters.AddWithValue("@TeacherID", _teacherID);
-                da.SelectCommand.Parameters.AddWithValue("@YearID", _yearID);
-                DataTable dt = new DataTable();
-                da.Fill(dt);
-                combo.ItemsSource = dt.DefaultView;
-                combo.DisplayMemberPath = "ClassName";
-                combo.SelectedValuePath = "ClassID";
+                if (combo.Name == "cmbAttClass" || combo.Name == "cmbFeeClass" || combo.Name == "cmbReviewClass")
+                {
+                    if (_inchargeClassID == null)
+                    {
+                        combo.ItemsSource = null;
+                        return;
+                    }
+                    SqlDataAdapter da = new SqlDataAdapter(@"
+                        SELECT ClassID, ClassName
+                        FROM dbo.ClassTable
+                        WHERE ClassID = @ClassID", con);
+                    da.SelectCommand!.Parameters.AddWithValue("@ClassID", _inchargeClassID);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+                    combo.ItemsSource = dt.DefaultView;
+                    combo.DisplayMemberPath = "ClassName";
+                    combo.SelectedValuePath = "ClassID";
+                    if (dt.Rows.Count > 0)
+                        combo.SelectedIndex = 0;
+                }
+                else
+                {
+                    SqlDataAdapter da = new SqlDataAdapter(@"
+                        SELECT DISTINCT c.ClassID, c.ClassName
+                        FROM dbo.TeacherAssignmentTable ta
+                        JOIN dbo.ClassTable c ON ta.ClassID = c.ClassID
+                        WHERE ta.TeacherID = @TeacherID
+                        AND   ta.YearID    = @YearID
+                        ORDER BY c.ClassName", con);
+                    da.SelectCommand!.Parameters.AddWithValue("@TeacherID", _teacherID);
+                    da.SelectCommand.Parameters.AddWithValue("@YearID", _yearID);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+                    combo.ItemsSource = dt.DefaultView;
+                    combo.DisplayMemberPath = "ClassName";
+                    combo.SelectedValuePath = "ClassID";
+                }
             }
             catch { }
         }
@@ -227,15 +264,24 @@ namespace School_Automation
 
         private void btnLoadStudents_Click(object sender, RoutedEventArgs e)
         {
-            if (cmbAttClass.SelectedValue == null || dpAttDate.SelectedDate == null)
+            if (dpAttDate.SelectedDate == null)
             {
-                MessageBox.Show("Please select class and date.",
+                MessageBox.Show("Please select a date.",
                     "Validation", MessageBoxButton.OK,
                     MessageBoxImage.Warning);
                 return;
             }
 
-            int classID = Convert.ToInt32(cmbAttClass.SelectedValue);
+            // Attendance is section-scoped: only the section incharge marks their own section.
+            if (_inchargeSectionID == null)
+            {
+                MessageBox.Show(
+                    "You are not assigned as a section incharge, so you cannot mark attendance.\n" +
+                    "Ask the admin to assign you as a section incharge under Teachers → Assign Section Incharge.",
+                    "Not a Section Incharge", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
             DateTime attDate = dpAttDate.SelectedDate.Value;
             _attRows.Clear();
 
@@ -243,19 +289,21 @@ namespace School_Automation
             {
                 using SqlConnection con = DatabaseHelper.OpenConnection();
                 SqlDataAdapter da = new SqlDataAdapter(@"
-                    SELECT e.EnrollmentID, s.FullName, e.RollNumber,
-                           ISNULL(a.Status, 'Present') AS Status
+                    SELECT e.EnrollmentID, s.FullName, ISNULL(e.RollNumber, '') AS RollNumber,
+                           a.AttendanceID,
+                           ISNULL(a.Status, 'Present') AS Status,
+                           a.LeaveType, a.LeaveReason
                     FROM dbo.EnrollmentTable e
                     JOIN dbo.StudentTable s ON e.StudentID = s.StudentID
                     LEFT JOIN dbo.AttendanceTable a
                         ON a.EnrollmentID = e.EnrollmentID
                         AND a.Date = @Date
-                    WHERE e.ClassID        = @ClassID
+                    WHERE e.SectionID      = @SectionID
                     AND   e.AcademicYearID = @YearID
                     AND   e.Status         = 'Active'
-                    AND   s.Status         = 'Approved'
-                    ORDER BY s.FullName", con);
-                da.SelectCommand!.Parameters.AddWithValue("@ClassID", classID);
+                    AND   s.Status         = 'FinalApproved'
+                    ORDER BY e.RollNumber, s.FullName", con);
+                da.SelectCommand!.Parameters.AddWithValue("@SectionID", _inchargeSectionID);
                 da.SelectCommand.Parameters.AddWithValue("@YearID", _yearID);
                 da.SelectCommand.Parameters.AddWithValue("@Date", attDate);
                 DataTable dt = new DataTable();
@@ -263,16 +311,30 @@ namespace School_Automation
 
                 foreach (DataRow row in dt.Rows)
                 {
+                    string status = row["Status"].ToString()!;
                     _attRows.Add(new AttendanceRow
                     {
                         EnrollmentID = Convert.ToInt32(row["EnrollmentID"]),
+                        AttendanceID = row["AttendanceID"] == DBNull.Value ? (int?)null : Convert.ToInt32(row["AttendanceID"]),
                         FullName = row["FullName"].ToString()!,
                         RollNumber = row["RollNumber"].ToString()!,
-                        Status = row["Status"].ToString()!
+                        Status = status,
+                        OldStatus = status,
+                        LeaveType = row["LeaveType"] == DBNull.Value ? "" : row["LeaveType"].ToString()!,
+                        LeaveReason = row["LeaveReason"] == DBNull.Value ? "" : row["LeaveReason"].ToString()!
                     });
                 }
 
                 dgAttendance.ItemsSource = _attRows;
+
+                // Show edit-reason box only when editing a past date that already has records.
+                bool isPast = attDate.Date < DateTime.Today;
+                bool hasExisting = dt.Select("AttendanceID IS NOT NULL").Length > 0;
+                if (pnlEditReason != null)
+                    pnlEditReason.Visibility = (isPast && hasExisting) ? Visibility.Visible : Visibility.Collapsed;
+
+                if (!string.IsNullOrEmpty(_inchargeSectionLabel) && txtTeacherInfo != null)
+                    txtTeacherInfo.Text = $"Section Incharge: {_inchargeSectionLabel}";
             }
             catch (Exception ex)
             {
@@ -285,53 +347,102 @@ namespace School_Automation
         {
             if (_attRows.Count == 0 || dpAttDate.SelectedDate == null)
             {
-                MessageBox.Show("Load students first.",
-                    "Validation", MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                MessageBox.Show("Load students first.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             DateTime attDate = dpAttDate.SelectedDate.Value;
+            
+            if (pnlEditReason.Visibility == Visibility.Visible && string.IsNullOrWhiteSpace(txtEditReason.Text))
+            {
+                MessageBox.Show("Please provide a reason for editing past attendance.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
 
             try
             {
                 using SqlConnection con = DatabaseHelper.OpenConnection();
-                foreach (AttendanceRow row in _attRows)
+                SqlTransaction tr = con.BeginTransaction();
+                
+                try
                 {
-                    SqlCommand cmd = new SqlCommand(@"
-                        MERGE dbo.AttendanceTable AS t
-                        USING (SELECT @EnrollmentID AS EnrollmentID,
-                                      @Date AS Date) AS s
-                        ON t.EnrollmentID = s.EnrollmentID
-                        AND t.Date        = s.Date
-                        WHEN MATCHED THEN
-                            UPDATE SET Status = @Status,
-                                MarkedByTeacherID = @TeacherID,
-                                MarkedOn = GETDATE()
-                        WHEN NOT MATCHED THEN
-                            INSERT (EnrollmentID, Date, Status,
-                                    MarkedByTeacherID, MarkedOn)
-                            VALUES (@EnrollmentID, @Date, @Status,
-                                    @TeacherID, GETDATE());", con);
-                    cmd.Parameters.AddWithValue("@EnrollmentID", row.EnrollmentID);
-                    cmd.Parameters.AddWithValue("@Date", attDate);
-                    cmd.Parameters.AddWithValue("@Status", row.Status);
-                    cmd.Parameters.AddWithValue("@TeacherID", _teacherID);
-                    cmd.ExecuteNonQuery();
+                    foreach (AttendanceRow row in _attRows)
+                    {
+                        if (row.AttendanceID.HasValue) // Update existing
+                        {
+                            if (row.Status != row.OldStatus || row.OldStatus == "Leave") // Log change or leave edit
+                            {
+                                // Log the edit if it's a status change
+                                if (row.Status != row.OldStatus && pnlEditReason.Visibility == Visibility.Visible)
+                                {
+                                    SqlCommand logCmd = new SqlCommand(@"
+                                        INSERT INTO dbo.AttendanceEditLog 
+                                        (AttendanceID, EditedByTeacherID, EditedOn, OldStatus, NewStatus, Reason)
+                                        VALUES (@AttID, @TeacherID, GETDATE(), @Old, @New, @Reason)", con, tr);
+                                    logCmd.Parameters.AddWithValue("@AttID", row.AttendanceID.Value);
+                                    logCmd.Parameters.AddWithValue("@TeacherID", _teacherID);
+                                    logCmd.Parameters.AddWithValue("@Old", row.OldStatus);
+                                    logCmd.Parameters.AddWithValue("@New", row.Status);
+                                    logCmd.Parameters.AddWithValue("@Reason", txtEditReason.Text);
+                                    logCmd.ExecuteNonQuery();
+                                }
+                                
+                                SqlCommand cmd = new SqlCommand(@"
+                                    UPDATE dbo.AttendanceTable 
+                                    SET Status = @Status, LeaveType = @LeaveType, LeaveReason = @LeaveReason, 
+                                        MarkedByTeacherID = @TeacherID, MarkedOn = GETDATE()
+                                    WHERE AttendanceID = @AttID", con, tr);
+                                cmd.Parameters.AddWithValue("@Status", row.Status);
+                                cmd.Parameters.AddWithValue("@LeaveType", row.Status == "Leave" ? row.LeaveType : (object)DBNull.Value);
+                                cmd.Parameters.AddWithValue("@LeaveReason", row.Status == "Leave" ? row.LeaveReason : (object)DBNull.Value);
+                                cmd.Parameters.AddWithValue("@TeacherID", _teacherID);
+                                cmd.Parameters.AddWithValue("@AttID", row.AttendanceID.Value);
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+                        else // Insert new
+                        {
+                            SqlCommand cmd = new SqlCommand(@"
+                                INSERT INTO dbo.AttendanceTable 
+                                (EnrollmentID, Date, Status, LeaveType, LeaveReason, MarkedByTeacherID, MarkedOn)
+                                VALUES (@EnrollmentID, @Date, @Status, @LeaveType, @LeaveReason, @TeacherID, GETDATE())", con, tr);
+                            cmd.Parameters.AddWithValue("@EnrollmentID", row.EnrollmentID);
+                            cmd.Parameters.AddWithValue("@Date", attDate);
+                            cmd.Parameters.AddWithValue("@Status", row.Status);
+                            cmd.Parameters.AddWithValue("@LeaveType", row.Status == "Leave" ? row.LeaveType : (object)DBNull.Value);
+                            cmd.Parameters.AddWithValue("@LeaveReason", row.Status == "Leave" ? row.LeaveReason : (object)DBNull.Value);
+                            cmd.Parameters.AddWithValue("@TeacherID", _teacherID);
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                    tr.Commit();
+                    MessageBox.Show("Attendance saved successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                    
+                    // Reload to update IDs and clear edit box
+                    btnLoadStudents_Click(null, null);
                 }
-
-                MessageBox.Show("Attendance saved successfully!",
-                    "Success", MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                catch
+                {
+                    tr.Rollback();
+                    throw;
+                }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error:\n{ex.Message}",
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Error:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
         // ─── Results ──────────────────────────────────────────────────────
+        private void cmbResAssessment_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!IsLoaded || cmbResAssessment?.SelectedItem == null) return;
+            string assess = ((ComboBoxItem)cmbResAssessment.SelectedItem).Content.ToString()!;
+            bool isMonthly = assess == "Monthly Test";
+            if (cmbResMonth != null) cmbResMonth.IsEnabled = isMonthly;
+            if (cmbResSpell != null) cmbResSpell.IsEnabled = !isMonthly;
+        }
+
         private void cmbResClass_SelectionChanged(object sender,
             SelectionChangedEventArgs e)
         {
@@ -344,25 +455,50 @@ namespace School_Automation
         {
             if (cmbResClass.SelectedValue == null ||
                 cmbResSubject.SelectedValue == null ||
-                cmbResSpell.SelectedItem == null)
+                cmbResAssessment.SelectedItem == null)
             {
-                MessageBox.Show("Select class, subject and spell.",
+                MessageBox.Show("Select class, subject and assessment type.",
                     "Validation", MessageBoxButton.OK,
                     MessageBoxImage.Warning);
                 return;
             }
 
+            string assessType = ((ComboBoxItem)cmbResAssessment.SelectedItem).Content.ToString()!;
+            string spell = assessType;
+            string? monthName = null;
+            if (assessType == "Monthly Test")
+            {
+                if (cmbResMonth.SelectedItem == null)
+                {
+                    MessageBox.Show("Select month for monthly test.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                monthName = ((ComboBoxItem)cmbResMonth.SelectedItem).Content.ToString()!;
+                spell = monthName;
+            }
+            else if (cmbResSpell.SelectedItem == null)
+            {
+                MessageBox.Show("Select spell.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            else
+            {
+                spell = ((ComboBoxItem)cmbResSpell.SelectedItem).Content.ToString()!;
+            }
+
             int classID = Convert.ToInt32(cmbResClass.SelectedValue);
             int subjectID = Convert.ToInt32(cmbResSubject.SelectedValue);
-            string spell = ((ComboBoxItem)cmbResSpell.SelectedItem)
-                .Content.ToString()!;
             _resRows.Clear();
 
             try
             {
                 using SqlConnection con = DatabaseHelper.OpenConnection();
-                SqlDataAdapter da = new SqlDataAdapter(@"
-                    SELECT e.EnrollmentID, s.FullName, e.RollNumber,
+                string resultJoin = assessType == "Monthly Test"
+                    ? @"AND r.AssessmentType = 'Monthly Test' AND r.MonthName = @Month"
+                    : @"AND r.AssessmentType = @AssessType AND r.SpellName = @Spell";
+
+                SqlDataAdapter da = new SqlDataAdapter($@"
+                    SELECT e.EnrollmentID, s.FullName, ISNULL(e.RollNumber,'') AS RollNumber,
                            ISNULL(r.MarksObtained, 0) AS MarksObtained,
                            ISNULL(r.TotalMarks, 100)  AS TotalMarks,
                            ISNULL(r.Grade, '')         AS Grade
@@ -371,15 +507,18 @@ namespace School_Automation
                     LEFT JOIN dbo.ResultTable r
                         ON r.EnrollmentID = e.EnrollmentID
                         AND r.SubjectID   = @SubjectID
-                        AND r.SpellName   = @Spell
+                        {resultJoin}
                     WHERE e.ClassID        = @ClassID
                     AND   e.AcademicYearID = @YearID
                     AND   e.Status         = 'Active'
-                    AND   s.Status         = 'Approved'
-                    ORDER BY s.FullName", con);
+                    AND   s.Status         = 'FinalApproved'
+                    ORDER BY e.RollNumber", con);
                 da.SelectCommand!.Parameters.AddWithValue("@ClassID", classID);
                 da.SelectCommand.Parameters.AddWithValue("@SubjectID", subjectID);
                 da.SelectCommand.Parameters.AddWithValue("@Spell", spell);
+                da.SelectCommand.Parameters.AddWithValue("@AssessType", assessType);
+                if (monthName != null)
+                    da.SelectCommand.Parameters.AddWithValue("@Month", monthName);
                 da.SelectCommand.Parameters.AddWithValue("@YearID", _yearID);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
@@ -410,7 +549,7 @@ namespace School_Automation
 
         private void btnSaveResults_Click(object sender, RoutedEventArgs e)
         {
-            if (_resRows.Count == 0 || cmbResSubject.SelectedValue == null)
+            if (_resRows.Count == 0 || cmbResSubject.SelectedValue == null || cmbResAssessment.SelectedItem == null)
             {
                 MessageBox.Show("Load students first.",
                     "Validation", MessageBoxButton.OK,
@@ -419,8 +558,18 @@ namespace School_Automation
             }
 
             int subjectID = Convert.ToInt32(cmbResSubject.SelectedValue);
-            string spell = ((ComboBoxItem)cmbResSpell.SelectedItem)
-                .Content.ToString()!;
+            string assessType = ((ComboBoxItem)cmbResAssessment.SelectedItem).Content.ToString()!;
+            string spell;
+            string? monthName = null;
+            if (assessType == "Monthly Test")
+            {
+                monthName = ((ComboBoxItem)cmbResMonth.SelectedItem!).Content.ToString()!;
+                spell = monthName;
+            }
+            else
+            {
+                spell = ((ComboBoxItem)cmbResSpell.SelectedItem!).Content.ToString()!;
+            }
 
             try
             {
@@ -435,26 +584,27 @@ namespace School_Automation
                         MERGE dbo.ResultTable AS t
                         USING (SELECT @EnrollmentID AS EnrollmentID,
                                       @SubjectID    AS SubjectID,
-                                      @Spell        AS SpellName) AS s
+                                      @AssessType   AS AssessmentType,
+                                      @Spell        AS SpellName,
+                                      @Month        AS MonthName) AS s
                         ON t.EnrollmentID = s.EnrollmentID
                         AND t.SubjectID   = s.SubjectID
+                        AND t.AssessmentType = s.AssessmentType
                         AND t.SpellName   = s.SpellName
+                        AND ISNULL(t.MonthName,'') = ISNULL(s.MonthName,'')
                         WHEN MATCHED THEN
-                            UPDATE SET MarksObtained      = @Obtained,
-                                       TotalMarks         = @Total,
-                                       Grade              = @Grade,
-                                       EnteredByTeacherID = @TeacherID,
-                                       Status             = 'Pending'
+                            UPDATE SET MarksObtained = @Obtained, TotalMarks = @Total, Grade = @Grade,
+                                       EnteredByTeacherID = @TeacherID, Status = 'Draft'
                         WHEN NOT MATCHED THEN
-                            INSERT (EnrollmentID, SubjectID, SpellName,
-                                    MarksObtained, TotalMarks, Grade,
-                                    EnteredByTeacherID, Status)
-                            VALUES (@EnrollmentID, @SubjectID, @Spell,
-                                    @Obtained, @Total, @Grade,
-                                    @TeacherID, 'Pending');", con);
+                            INSERT (EnrollmentID, SubjectID, AssessmentType, SpellName, MonthName,
+                                    MarksObtained, TotalMarks, Grade, EnteredByTeacherID, Status)
+                            VALUES (@EnrollmentID, @SubjectID, @AssessType, @Spell, @Month,
+                                    @Obtained, @Total, @Grade, @TeacherID, 'Draft');", con);
                     cmd.Parameters.AddWithValue("@EnrollmentID", row.EnrollmentID);
                     cmd.Parameters.AddWithValue("@SubjectID", subjectID);
+                    cmd.Parameters.AddWithValue("@AssessType", assessType);
                     cmd.Parameters.AddWithValue("@Spell", spell);
+                    cmd.Parameters.AddWithValue("@Month", (object?)monthName ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@Obtained", row.MarksObtained);
                     cmd.Parameters.AddWithValue("@Total", row.TotalMarks);
                     cmd.Parameters.AddWithValue("@Grade", grade);
@@ -463,7 +613,7 @@ namespace School_Automation
                 }
 
                 MessageBox.Show(
-                    "Results saved successfully!\nPending admin approval.",
+                    "Results saved successfully!\nPending incharge/admin approval.",
                     "Success", MessageBoxButton.OK,
                     MessageBoxImage.Information);
             }
@@ -555,14 +705,15 @@ namespace School_Automation
                 // Insert lesson plan header
                 SqlCommand headerCmd = new SqlCommand(@"
                     INSERT INTO dbo.LessonPlanTable
-                        (TeacherID, ClassID, SubjectID, Month, Year, Status)
+                        (TeacherID, ClassID, SubjectID, SectionID, Month, Year, Status)
                     VALUES
-                        (@TeacherID, @ClassID, @SubjectID,
+                        (@TeacherID, @ClassID, @SubjectID, @SectionID,
                          @Month, @Year, 'Pending');
                     SELECT SCOPE_IDENTITY();", con);
                 headerCmd.Parameters.AddWithValue("@TeacherID", _teacherID);
                 headerCmd.Parameters.AddWithValue("@ClassID", classID);
                 headerCmd.Parameters.AddWithValue("@SubjectID", subjectID);
+                headerCmd.Parameters.AddWithValue("@SectionID", (object?)_inchargeSectionID ?? DBNull.Value);
                 headerCmd.Parameters.AddWithValue("@Month", month);
                 headerCmd.Parameters.AddWithValue("@Year", year);
 
@@ -594,102 +745,6 @@ namespace School_Automation
                     MessageBoxImage.Information);
 
                 _lpRows.Clear();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error:\n{ex.Message}",
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        // ─── Promotion ────────────────────────────────────────────────────
-        private void cmbPromClass_SelectionChanged(object sender,
-            SelectionChangedEventArgs e)
-        {
-            if (cmbPromClass.SelectedValue == null) return;
-
-            int classID = Convert.ToInt32(cmbPromClass.SelectedValue);
-
-            try
-            {
-                using SqlConnection con = DatabaseHelper.OpenConnection();
-                SqlDataAdapter da = new SqlDataAdapter(@"
-                    SELECT e.EnrollmentID, s.FullName,
-                           e.RollNumber, c.ClassName
-                    FROM dbo.EnrollmentTable e
-                    JOIN dbo.StudentTable s ON e.StudentID = s.StudentID
-                    JOIN dbo.ClassTable   c ON e.ClassID   = c.ClassID
-                    WHERE e.ClassID        = @ClassID
-                    AND   e.AcademicYearID = @YearID
-                    AND   e.Status         = 'Active'
-                    AND   s.Status         = 'Approved'
-                    ORDER BY s.FullName", con);
-                da.SelectCommand!.Parameters.AddWithValue("@ClassID", classID);
-                da.SelectCommand.Parameters.AddWithValue("@YearID", _yearID);
-                DataTable dt = new DataTable();
-                da.Fill(dt);
-                dgPromotion.ItemsSource = dt.DefaultView;
-
-                // Load next class options
-                DatabaseHelper.FillClasses(cmbPromNextClass);
-            }
-            catch { }
-        }
-
-        private void btnSendPromotion_Click(object sender, RoutedEventArgs e)
-        {
-            if (dgPromotion.SelectedItem == null ||
-                cmbPromNextClass.SelectedValue == null)
-            {
-                MessageBox.Show(
-                    "Select a student and proposed next class.",
-                    "Validation", MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-                return;
-            }
-
-            DataRowView row = (DataRowView)dgPromotion.SelectedItem;
-            int enrollmentID = Convert.ToInt32(row["EnrollmentID"]);
-            int currentClassID = Convert.ToInt32(
-                cmbPromClass.SelectedValue);
-            int proposedClassID = Convert.ToInt32(
-                cmbPromNextClass.SelectedValue);
-
-            // Get StudentID from EnrollmentID
-            int studentID = 0;
-            using (SqlConnection con = DatabaseHelper.OpenConnection())
-            {
-                object result = new SqlCommand(
-                    $"SELECT StudentID FROM dbo.EnrollmentTable WHERE EnrollmentID = {enrollmentID}",
-                    con).ExecuteScalar()!;
-                studentID = Convert.ToInt32(result);
-            }
-
-            try
-            {
-                using SqlConnection con = DatabaseHelper.OpenConnection();
-                SqlCommand cmd = new SqlCommand(@"
-                    INSERT INTO dbo.PromotionRequestTable
-                        (StudentID, CurrentClassID, ProposedClassID,
-                         RequestedByTeacherID, Remarks, Status)
-                    VALUES
-                        (@StudentID, @CurrentClassID, @ProposedClassID,
-                         @TeacherID, @Remarks, 'Pending')", con);
-                cmd.Parameters.AddWithValue("@StudentID", studentID);
-                cmd.Parameters.AddWithValue("@CurrentClassID", currentClassID);
-                cmd.Parameters.AddWithValue("@ProposedClassID", proposedClassID);
-                cmd.Parameters.AddWithValue("@TeacherID", _teacherID);
-                cmd.Parameters.AddWithValue("@Remarks",
-                    string.IsNullOrWhiteSpace(txtPromRemarks.Text)
-                    ? DBNull.Value : txtPromRemarks.Text.Trim());
-                cmd.ExecuteNonQuery();
-
-                MessageBox.Show(
-                    "Promotion request sent to admin successfully!",
-                    "Success", MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-
-                txtPromRemarks.Clear();
             }
             catch (Exception ex)
             {
@@ -790,11 +845,21 @@ namespace School_Automation
             try
             {
                 using SqlConnection con = DatabaseHelper.OpenConnection();
+                // Teacher sees: All + class/subject assignments + incharge section
                 SqlDataAdapter da = new SqlDataAdapter(@"
                     SELECT Title, Content, PostedOn
-                    FROM dbo.NoticeBoardTable
-                    WHERE IsActive = 1
-                    ORDER BY PostedOn DESC", con);
+                    FROM dbo.NoticeBoardTable n
+                    WHERE n.IsActive = 1
+                      AND (
+                        n.NoticeType = 'All'
+                        OR (n.NoticeType = 'Class' AND n.ClassID IN (
+                            SELECT ClassID FROM dbo.TeacherAssignmentTable WHERE TeacherID = @TID AND YearID = @YID))
+                        OR (n.NoticeType = 'Section' AND n.SectionID = @SecID)
+                      )
+                    ORDER BY n.PostedOn DESC", con);
+                da.SelectCommand!.Parameters.AddWithValue("@TID", _teacherID);
+                da.SelectCommand.Parameters.AddWithValue("@YID", _yearID);
+                da.SelectCommand.Parameters.AddWithValue("@SecID", (object?)_inchargeSectionID ?? DBNull.Value);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
                 dgNotices.ItemsSource = dt.DefaultView;
@@ -803,12 +868,38 @@ namespace School_Automation
         }
 
         // ─── Data Models ──────────────────────────────────────────────────
-        public class AttendanceRow
+        public class AttendanceRow : System.ComponentModel.INotifyPropertyChanged
         {
+            public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+            private void OnPropertyChanged(string name) => PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
+
             public int EnrollmentID { get; set; }
+            public int? AttendanceID { get; set; }
+            public string OldStatus { get; set; } = "";
+            
             public string FullName { get; set; } = "";
             public string RollNumber { get; set; } = "";
-            public string Status { get; set; } = "Present";
+            
+            private string _status = "Present";
+            public string Status
+            {
+                get => _status;
+                set { _status = value; OnPropertyChanged(nameof(Status)); }
+            }
+
+            private string _leaveType = "";
+            public string LeaveType
+            {
+                get => _leaveType;
+                set { _leaveType = value; OnPropertyChanged(nameof(LeaveType)); }
+            }
+
+            private string _leaveReason = "";
+            public string LeaveReason
+            {
+                get => _leaveReason;
+                set { _leaveReason = value; OnPropertyChanged(nameof(LeaveReason)); }
+            }
         }
 
         public class ResultRow : System.ComponentModel.INotifyPropertyChanged
@@ -873,5 +964,155 @@ namespace School_Automation
             public string Topic { get; set; } = "";
             public string Description { get; set; } = "";
         }
+        
+        public class ReviewResultRow : System.ComponentModel.INotifyPropertyChanged
+        {
+            public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+            private void OnPropertyChanged(string name) => PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
+            
+            public int ResultID { get; set; }
+            public string FullName { get; set; } = "";
+            public string RollNumber { get; set; } = "";
+            public string SubjectName { get; set; } = "";
+            public int MarksObtained { get; set; }
+            public int TotalMarks { get; set; }
+            public string Grade { get; set; } = "";
+            public string Status { get; set; } = "";
+        }
+
+        private ObservableCollection<ReviewResultRow> _reviewRows = new();
+
+        private void btnLoadReviewResults_Click(object sender, RoutedEventArgs e)
+        {
+            if (cmbReviewClass.SelectedValue == null)
+            {
+                MessageBox.Show("Class not selected.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            int classID = Convert.ToInt32(cmbReviewClass.SelectedValue);
+            string subjectFilter = "";
+            if (cmbReviewSubject.SelectedValue != null)
+            {
+                subjectFilter = " AND r.SubjectID = @SubjectID";
+            }
+            string spellFilter = "";
+            if (cmbReviewSpell.SelectedItem != null)
+            {
+                spellFilter = " AND r.SpellName = @Spell";
+            }
+
+            _reviewRows.Clear();
+
+            try
+            {
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+                SqlCommand cmd = new SqlCommand($@"
+                    SELECT r.ResultID, e.RollNumber, s.FullName, sub.SubjectName,
+                           r.MarksObtained, r.TotalMarks, r.Grade, r.Status
+                    FROM dbo.ResultTable r
+                    JOIN dbo.EnrollmentTable e ON r.EnrollmentID = e.EnrollmentID
+                    JOIN dbo.StudentTable s ON e.StudentID = s.StudentID
+                    JOIN dbo.SubjectTable sub ON r.SubjectID = sub.SubjectID
+                    WHERE e.ClassID = @ClassID AND e.AcademicYearID = @YearID AND r.Status = 'Draft'
+                    {subjectFilter} {spellFilter}
+                    ORDER BY e.RollNumber, sub.SubjectName", con);
+                
+                cmd.Parameters.AddWithValue("@ClassID", classID);
+                cmd.Parameters.AddWithValue("@YearID", _yearID);
+                if (cmbReviewSubject.SelectedValue != null)
+                    cmd.Parameters.AddWithValue("@SubjectID", Convert.ToInt32(cmbReviewSubject.SelectedValue));
+                if (cmbReviewSpell.SelectedItem != null)
+                {
+                    string spell = ((ComboBoxItem)cmbReviewSpell.SelectedItem).Content.ToString()!;
+                    cmd.Parameters.AddWithValue("@Spell", spell);
+                }
+
+                using SqlDataReader reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    _reviewRows.Add(new ReviewResultRow
+                    {
+                        ResultID = Convert.ToInt32(reader["ResultID"]),
+                        RollNumber = reader["RollNumber"].ToString()!,
+                        FullName = reader["FullName"].ToString()!,
+                        SubjectName = reader["SubjectName"].ToString()!,
+                        MarksObtained = Convert.ToInt32(reader["MarksObtained"]),
+                        TotalMarks = Convert.ToInt32(reader["TotalMarks"]),
+                        Grade = reader["Grade"].ToString()!,
+                        Status = reader["Status"].ToString()!
+                    });
+                }
+                dgReviewResults.ItemsSource = _reviewRows;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error loading review results: " + ex.Message);
+            }
+        }
+
+        private void btnApproveResults_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgReviewResults.SelectedItems.Count == 0)
+            {
+                MessageBox.Show("Please select results to approve.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            try
+            {
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+                foreach (ReviewResultRow row in dgReviewResults.SelectedItems)
+                {
+                    SqlCommand cmd = new SqlCommand(@"
+                        UPDATE dbo.ResultTable
+                        SET Status = 'InchargeApproved',
+                            InchargeApprovedBy = @TeacherID,
+                            InchargeApprovedOn = GETDATE()
+                        WHERE ResultID = @ResultID", con);
+                    cmd.Parameters.AddWithValue("@TeacherID", _teacherID);
+                    cmd.Parameters.AddWithValue("@ResultID", row.ResultID);
+                    cmd.ExecuteNonQuery();
+                }
+                MessageBox.Show("Selected results approved successfully.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                btnLoadReviewResults_Click(null!, null!);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error approving results: " + ex.Message);
+            }
+        }
+
+        private void btnSendBackResults_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgReviewResults.SelectedItems.Count == 0)
+            {
+                MessageBox.Show("Please select results to send back.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            // Could also set status back to 'Draft' or 'Needs Revision'
+            MessageBox.Show("Results sent back to Subject Teacher.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            // Example update
+            try
+            {
+                using SqlConnection con = DatabaseHelper.OpenConnection();
+                foreach (ReviewResultRow row in dgReviewResults.SelectedItems)
+                {
+                    SqlCommand cmd = new SqlCommand(@"
+                        UPDATE dbo.ResultTable
+                        SET Status = 'Draft'
+                        WHERE ResultID = @ResultID", con);
+                    cmd.Parameters.AddWithValue("@ResultID", row.ResultID);
+                    cmd.ExecuteNonQuery();
+                }
+                btnLoadReviewResults_Click(null!, null!);
+            }
+            catch { }
+        }
+
+        private void btnAttOriginal_Click(object sender, RoutedEventArgs e) { }
+        private void btnAttPdf_Click(object sender, RoutedEventArgs e) { }
+        private void btnAddAttachment_Click(object sender, RoutedEventArgs e) { }
     }
 }

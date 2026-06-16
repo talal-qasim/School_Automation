@@ -8,6 +8,7 @@ namespace School_Automation
         public string ConnectionString { get; set; } = string.Empty;
         public string SchoolName { get; set; } = "School Automation System";
         public string LogoPath { get; set; } = string.Empty;
+        public string LessonPlanStorageRoot { get; set; } = @"C:\SchoolFiles\LessonPlans";
     }
 
     public static class AppSettings
